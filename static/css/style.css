@@ -1,0 +1,93 @@
+/* Indian Multiplayer Ludo Custom CSS */
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Outfit:wght@400;600;700;800&family=Manjari:wght@400;700&display=swap');
+
+body {
+    font-family: 'Outfit', 'Manjari', sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+}
+
+/* Custom 15-column & row grids for board */
+.grid-cols-15 {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+}
+.grid-rows-15 {
+    grid-template-rows: repeat(15, minmax(0, 1fr));
+}
+
+/* Animated 3D-styled Dice */
+.dice-cube {
+    width: 64px;
+    height: 64px;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.dice-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    border: 3px solid #1e293b;
+    border-radius: 14px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.1), 0 8px 16px rgba(0,0,0,0.2);
+    display: grid;
+    padding: 10px;
+}
+
+.dice-dot {
+    width: 11px;
+    height: 11px;
+    background: #0f172a;
+    border-radius: 50%;
+    align-self: center;
+    justify-self: center;
+    box-shadow: inset 0 2px 3px rgba(255,255,255,0.5);
+}
+
+/* Dice Shaking Animation */
+@keyframes dice-shake {
+    0% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-18deg) scale(1.1); }
+    40% { transform: rotate(18deg) scale(1.1); }
+    60% { transform: rotate(-12deg) scale(1.05); }
+    80% { transform: rotate(12deg) scale(1.05); }
+    100% { transform: rotate(0deg) scale(1); }
+}
+
+.shake-anim {
+    animation: dice-shake 0.4s ease-in-out infinite;
+}
+
+/* Glow effects */
+.glow-pulse {
+    animation: pulse-ring 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}
+
+@keyframes pulse-ring {
+    0% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 14px rgba(245, 158, 11, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+    }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.05);
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 9999px;
+}

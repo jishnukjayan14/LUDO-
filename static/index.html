@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ludo India - Online Multiplayer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 min-h-screen text-slate-100 flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Top Navigation Header -->
+    <header class="w-full bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 sticky top-0 z-50 shadow-md">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.showHome()">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-blue-600 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20">
+                    🎲
+                </div>
+                <div>
+                    <h1 class="font-black text-lg sm:text-xl tracking-wider leading-none text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400">
+                        LUDO INDIA
+                    </h1>
+                    <span class="text-[10px] text-amber-300 font-bold tracking-widest uppercase">Online Multiplayer</span>
+                </div>
+            </div>
+
+            <!-- Profile & Coin Wallet -->
+            <div class="flex items-center gap-3">
+                <!-- Coin Wallet -->
+                <div class="flex items-center bg-slate-800/95 border border-amber-500/40 rounded-full px-3 py-1.5 shadow-inner gap-2">
+                    <span class="text-amber-400 text-lg leading-none">🪙</span>
+                    <span id="user-coins-display" class="font-extrabold text-amber-300 text-sm">500</span>
+                    <button onclick="app.openRewardAdModal()" class="w-6 h-6 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:scale-105 active:scale-95 text-slate-950 font-black text-xs flex items-center justify-center shadow transition-transform" title="Watch Ad for +200 Free Coins">
+                        +
+                    </button>
+                </div>
+
+                <!-- Rewards Button (Daily Bonus + Lucky Spin) -->
+                <button onclick="app.openRewardsModal()" class="relative flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-amber-500/40 rounded-full py-1.5 px-2.5 text-xs font-bold text-amber-300 transition" title="Daily Bonus & Lucky Spin">
+                    <span>🎁</span>
+                    <span class="hidden md:inline">Rewards</span>
+                    <span id="rewards-badge" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+                </button>
+
+                <!-- Friends Button -->
+                <button onclick="app.openFriendsModal()" class="relative flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full py-1.5 px-3 text-xs font-bold text-slate-200 transition" title="Friends & Direct Chat">
+                    <span>👥</span>
+                    <span class="hidden sm:inline">Friends</span>
+                    <span id="friends-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
+                </button>
+
+                <!-- User Profile Pill -->
+                <div id="user-profile-btn" onclick="app.handleProfileClick()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700/80 border border-slate-700 rounded-full py-1 px-3 cursor-pointer transition">
+                    <div id="user-avatar" class="w-7 h-7 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-xs font-bold shadow">
+                        👤
+                    </div>
+                    <span id="user-name-display" class="text-xs font-bold text-slate-200 hidden sm:inline">Guest</span>
+                    <span id="user-state-badge" class="text-[10px] bg-blue-600/40 text-blue-300 px-1.5 py-0.5 rounded font-extrabold">All India</span>
+                </div>
+
+                <!-- Sound Mute Toggle -->
+                <button onclick="app.toggleSound()" id="sound-btn" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm border border-slate-700 transition">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-5xl w-full mx-auto p-3 sm:p-5 flex-1 flex flex-col items-center justify-center">
+
+        <!-- VIEW 1: HOME SCREEN -->
+        <section id="view-home" class="w-full max-w-xl flex flex-col items-center gap-5 transition-all">
+            <!-- Hero Banner -->
+            <div class="w-full bg-gradient-to-r from-indigo-950/70 via-slate-900 to-purple-950/70 border border-indigo-500/30 rounded-3xl p-6 text-center relative overflow-hidden shadow-2xl backdrop-blur">
+                <div class="absolute -right-6 -bottom-6 text-8xl opacity-10 select-none pointer-events-none">🎲</div>
+                <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-bold mb-3">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span>100% Free Live Demo</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                    India's Premier Ludo Arena
+                </h2>
+                <p class="text-slate-300 text-xs sm:text-sm mt-2 max-w-md mx-auto leading-relaxed">
+                    Play with players across India. Choose All-India public rooms or select your favorite state lobby!
+                </p>
+            </div>
+
+            <!-- Mode Selection Cards -->
+            <div class="w-full grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Card 1: Guest Mode (Single Player vs AI Bot) -->
+                <div onclick="app.openGuestModeDialog()" class="group bg-gradient-to-br from-slate-800/90 to-slate-900/90 hover:from-slate-700/80 hover:to-slate-800/80 border-2 border-emerald-500/40 hover:border-emerald-400 rounded-3xl p-5 cursor-pointer shadow-xl transition-all duration-200 transform hover:-translate-y-1">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                            ⚡
+                        </div>
+                        <span class="bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+                            NO LOGIN NEEDED
+                        </span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white group-hover:text-emerald-300 transition-colors">
+                        Guest Mode (vs AI)
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                        Instant single-player match against smart computer AI. Perfect for quick practice with zero setup!
+                    </p>
+                    <div class="mt-4 flex items-center gap-2 text-emerald-400 text-xs font-bold">
+                        <span>Play Now</span>
+                        <span class="group-hover:translate-x-1 transition-transform">→</span>
+                    </div>
+                </div>
+
+                <!-- Card 2: Multiplayer Mode (Requires Login) -->
+                <div onclick="app.handleMultiplayerClick()" class="group bg-gradient-to-br from-slate-800/90 to-slate-900/90 hover:from-slate-700/80 hover:to-slate-800/80 border-2 border-amber-500/40 hover:border-amber-400 rounded-3xl p-5 cursor-pointer shadow-xl transition-all duration-200 transform hover:-translate-y-1">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
+                            🌐
+                        </div>
+                        <span class="bg-amber-500/20 text-amber-300 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+                            LIVE ROOMS
+                        </span>
+                    </div>
+                    <h3 class="text-lg font-bold text-white group-hover:text-amber-300 transition-colors">
+                        Online Multiplayer
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                        Join All-India or state rooms, compete in coin pools, use voice chat, and play with real friends!
+                    </p>
+                    <div class="mt-4 flex items-center gap-2 text-amber-400 text-xs font-bold">
+                        <span>Enter Lobby</span>
+                        <span class="group-hover:translate-x-1 transition-transform">→</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Play with Friends (Private Room & Invite) -->
+            <div onclick="app.openPrivateRoomModal()" class="w-full group bg-gradient-to-r from-indigo-900/60 via-slate-800/90 to-purple-900/60 hover:from-indigo-800/70 hover:to-purple-800/70 border-2 border-indigo-500/40 hover:border-indigo-400 rounded-3xl p-4 sm:p-5 cursor-pointer shadow-xl transition-all duration-200 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition-transform">
+                        🎮
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 class="text-base sm:text-lg font-bold text-white group-hover:text-indigo-300 transition-colors">Play with Friends (Private Room)</h3>
+                            <span class="bg-indigo-500/25 text-indigo-200 text-[10px] font-extrabold px-2 py-0.5 rounded-full">ROOM CODE</span>
+                        </div>
+                        <p class="text-xs text-slate-300 mt-0.5">Create a private table with a 6-digit code or invite online friends directly to a 1v1 / 4P match!</p>
+                    </div>
+                </div>
+                <span class="text-indigo-300 font-black text-lg group-hover:translate-x-1 transition-transform shrink-0">→</span>
+            </div>
+
+            <!-- Card 4: Daily Bonus & Lucky Spin Wheel -->
+            <div onclick="app.openRewardsModal()" class="w-full group bg-gradient-to-r from-amber-900/40 via-slate-800/90 to-rose-900/40 hover:from-amber-800/50 hover:to-rose-800/50 border-2 border-amber-500/40 hover:border-amber-400 rounded-3xl p-4 cursor-pointer shadow-xl transition-all duration-200 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center justify-center text-2xl shrink-0 group-hover:rotate-12 transition-transform">
+                        🎡
+                    </div>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-amber-300 transition-colors">Daily Login Bonus & Lucky Spin Wheel</h3>
+                        <p class="text-[11px] text-slate-300">Claim your 7-day streak coins & spin daily for up to +1,000 free coins!</p>
+                    </div>
+                </div>
+                <span class="bg-amber-500 text-slate-950 font-black text-[11px] px-3 py-1.5 rounded-xl shrink-0 shadow">CLAIM 🎁</span>
+            </div>
+
+            <!-- Features Highlights -->
+            <div class="w-full bg-slate-800/40 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-around gap-3 text-xs text-slate-400">
+                <div class="flex items-center gap-2">
+                    <span class="text-emerald-400 text-base">🛡️</span>
+                    <span>100% Anti-Cheat Engine</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-amber-400 text-base">🇮🇳</span>
+                    <span>All India & State Lobbies</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-blue-400 text-base">🎙️</span>
+                    <span>Voice & Quick Chat</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: STATE WAITING LOBBY (5-Minute Window & Ready Button) -->
+        <section id="view-lobby" class="w-full max-w-xl hidden flex-col items-center gap-5 transition-all">
+            <!-- Lobby Info Card -->
+            <div class="w-full bg-slate-800/90 border-2 border-indigo-500/30 rounded-3xl p-5 shadow-2xl backdrop-blur">
+                <div class="flex items-center justify-between border-b border-slate-700/60 pb-3">
+                    <div class="flex items-center gap-3">
+                        <span id="lobby-state-icon" class="text-3xl">🇮🇳</span>
+                        <div>
+                            <h2 id="lobby-title" class="text-lg font-bold text-white">All India Room</h2>
+                            <p class="text-xs text-amber-400 font-semibold" id="lobby-pool-info">Pool: 100 Coins • 4 Players</p>
+                        </div>
+                    </div>
+                    <!-- 5-Minute Timer Countdown -->
+                    <div class="text-right">
+                        <div class="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Waiting Window</div>
+                        <div id="lobby-countdown" class="text-xl font-black text-rose-400 font-mono tracking-wider animate-pulse">
+                            05:00
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Private Room Code Banner -->
+                <div id="lobby-private-code-banner" class="hidden mt-3 bg-indigo-950/70 border border-indigo-400/40 rounded-2xl p-3 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[10px] text-indigo-300 uppercase tracking-wider font-bold">Private Room Code</div>
+                        <div id="lobby-room-code-text" class="text-2xl font-black text-amber-300 tracking-widest font-mono">000000</div>
+                    </div>
+                    <button onclick="app.copyRoomCode()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
+                        📋 Copy Code
+                    </button>
+                </div>
+
+                <!-- 4 Player Slots -->
+                <div class="grid grid-cols-2 gap-3 my-5" id="lobby-player-slots">
+                    <!-- Populated dynamically by JS -->
+                </div>
+
+                <!-- Quick Invite Online Friends (shown when user has online friends) -->
+                <div id="lobby-invite-friends" class="hidden mb-4 bg-slate-900/60 border border-slate-700/80 rounded-2xl p-3">
+                    <div class="text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-2">Invite Online Friends to This Room</div>
+                    <div id="lobby-invite-friends-list" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Ready & Action Controls -->
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <button id="lobby-ready-btn" onclick="app.toggleReady()" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 font-bold text-white shadow-lg shadow-emerald-600/30 transition transform active:scale-95 flex items-center justify-center gap-2">
+                        <span>✓</span>
+                        <span id="lobby-ready-text">I AM READY</span>
+                    </button>
+                    <button onclick="app.startLobbyNow()" class="py-3 px-4 rounded-2xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200 transition">
+                        Start with AI Bots
+                    </button>
+                    <button onclick="app.leaveLobby()" class="py-3 px-4 rounded-2xl bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 text-xs font-bold transition">
+                        Leave
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: LUDO GAME ARENA (Board + Side Chat Screen) -->
+        <section id="view-game" class="w-full max-w-5xl hidden flex-col lg:flex-row items-center lg:items-start justify-center gap-4 transition-all">
+            <!-- LEFT / MAIN COLUMN: Board & Controls -->
+            <div class="w-full max-w-xl flex flex-col items-center gap-3">
+                <!-- Game Top Status Bar -->
+                <div class="w-full bg-slate-800/90 border border-slate-700/80 rounded-2xl p-2.5 px-4 flex items-center justify-between shadow-lg text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="game-room-name" class="font-bold text-slate-200">All India Arena</span>
+                        <span class="text-amber-400 font-semibold" id="game-pool-tag">🪙 100 Pool</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <!-- Voice Chat Button -->
+                        <button onclick="app.toggleVoiceChat()" id="game-voice-btn" class="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 border border-slate-600 px-3 py-1 rounded-full text-slate-200 font-bold transition">
+                            <span id="voice-btn-icon">🎙️</span>
+                            <span id="voice-status-text" class="text-[11px]">Voice (3 Free)</span>
+                        </button>
+                        <!-- Mic Mute Button (visible when in voice room) -->
+                        <button onclick="app.toggleVoiceMute()" id="game-mic-btn" class="hidden items-center gap-1 bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 rounded-full text-white font-bold text-[11px] transition">
+                            <span id="mic-btn-text">Mic ON</span>
+                        </button>
+                        <!-- Exit Match Button -->
+                        <button onclick="app.exitGame()" class="bg-rose-600/25 hover:bg-rose-600/50 border border-rose-500/40 text-rose-200 font-bold text-[11px] px-2.5 py-1 rounded-full transition" title="Exit Match (forfeits entry coins)">
+                            🚪 Exit
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Player Status Indicators (4 Corners Grid) -->
+                <div class="w-full grid grid-cols-2 gap-2 text-xs" id="game-players-bar">
+                    <!-- Injected dynamically: Red, Green, Yellow, Blue -->
+                </div>
+
+                <!-- LUDO BOARD CONTAINER -->
+                <div id="ludo-board-wrapper" class="w-full flex items-center justify-center p-1">
+                    <!-- Board rendered dynamically by board.js -->
+                </div>
+
+                <!-- BOTTOM DICE ROLLER & CONTROLS -->
+                <div class="w-full bg-slate-800/95 border-2 border-slate-700 rounded-3xl p-3 sm:p-4 flex items-center justify-between shadow-2xl backdrop-blur">
+                    <!-- Large High-Visibility Dice -->
+                    <div class="flex items-center gap-4">
+                        <div id="dice-container" onclick="app.rollDice()" class="relative cursor-pointer transition transform active:scale-90">
+                            <!-- 3D Large Casino Dice Box -->
+                            <div id="dice-box" class="w-20 h-20 sm:w-24 sm:h-24 bg-white rounded-3xl border-4 border-slate-950 shadow-2xl flex items-center justify-center select-none overflow-hidden transition-transform duration-200">
+                                <!-- Populated with dynamic large dots -->
+                                <div class="text-3xl text-slate-400 font-black">🎲</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Current Turn</div>
+                            <div id="current-turn-player" class="font-black text-sm sm:text-base text-amber-400 flex items-center gap-1.5">
+                                Waiting...
+                            </div>
+                            <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                                <div id="dice-result-badge" class="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-700 text-amber-300 text-xs font-black px-2.5 py-0.5 rounded-full">
+                                    <span>Dice:</span>
+                                    <span id="dice-result-num" class="text-sm font-black text-white">-</span>
+                                </div>
+                                <div id="turn-timer-pill" class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black px-2.5 py-0.5 rounded-full font-mono">
+                                    <span>⏱️</span>
+                                    <span id="turn-timer-text">60s</span>
+                                    <span id="turn-chances-wrap" class="inline-flex items-center gap-1 pl-1.5 ml-0.5 border-l border-current/30 text-[10px]" title="Chances left before removal (3 timeouts = kicked)">
+                                        <span id="turn-chances-dots" class="inline-flex items-center gap-0.5">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                                            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                                            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                                        </span>
+                                        <span id="turn-chances-count">3/3</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Roll Action Button -->
+                    <div class="flex items-center gap-2">
+                        <button id="roll-action-btn" onclick="app.rollDice()" class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:scale-105 active:scale-95 text-slate-950 font-black text-sm px-6 py-4 rounded-2xl shadow-xl shadow-orange-500/30 transition-transform">
+                            ROLL DICE 🎲
+                        </button>
+                        <button onclick="app.toggleChatDrawer()" class="lg:hidden w-12 h-12 bg-slate-700 hover:bg-slate-600 rounded-2xl flex items-center justify-center text-xl text-slate-200 transition" title="Toggle Match Chat">
+                            💬
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Action Ticker / Logs -->
+                <div class="w-full bg-slate-900/60 border border-slate-800/80 rounded-xl px-3 py-1.5 text-center text-slate-400 text-xs overflow-hidden truncate" id="action-ticker">
+                    Welcome to Ludo India! Roll a 6 to bring your token out.
+                </div>
+            </div>
+
+            <!-- RIGHT SIDE COLUMN: Live Match Chat History Panel (Always visible on desktop, toggleable on mobile) -->
+            <aside id="chat-drawer" class="w-full max-w-xl lg:w-80 hidden lg:flex flex-col bg-slate-800/95 border-2 border-slate-700 rounded-3xl p-4 shadow-2xl backdrop-blur lg:h-[640px]">
+                <div class="text-xs font-bold text-slate-200 pb-2.5 mb-2.5 border-b border-slate-700 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <span class="text-base">💬</span>
+                        <span>Match Chat</span>
+                        <span id="ingame-text-quota" class="text-[10px] bg-indigo-500/20 text-indigo-300 px-2 py-0.5 rounded-full">5 Free Texts</span>
+                    </div>
+                    <button onclick="app.toggleChatDrawer()" class="lg:hidden text-slate-400 hover:text-white text-sm">✕</button>
+                </div>
+
+                <!-- Scrollable Previous Messages & Replies Feed -->
+                <div id="ingame-chat-history" class="flex-1 min-h-[180px] overflow-y-auto flex flex-col gap-2 pr-1 mb-3">
+                    <div class="text-[11px] text-slate-500 text-center my-auto">No chat messages yet. Say hi to other players!</div>
+                </div>
+
+                <!-- Custom Text Chat Form -->
+                <div class="flex gap-2 mb-2.5">
+                    <input type="text" id="ingame-chat-input" maxlength="200" placeholder="Type a message..." onkeydown="if(event.key==='Enter') app.sendCustomChat()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400">
+                    <button onclick="app.sendCustomChat()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl transition">Send</button>
+                </div>
+
+                <!-- Quick Presets -->
+                <div class="text-[10px] text-slate-400 font-semibold mb-1.5">Quick Presets (Free):</div>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <button onclick="app.sendPresetChat('Hurry up! ⏱️')" class="bg-slate-700 hover:bg-slate-600 p-1.5 rounded-xl text-left truncate">Hurry up! ⏱️</button>
+                    <button onclick="app.sendPresetChat('Nice move! 👏')" class="bg-slate-700 hover:bg-slate-600 p-1.5 rounded-xl text-left truncate">Nice move! 👏</button>
+                    <button onclick="app.sendPresetChat('Oops, got you! ⚔️')" class="bg-slate-700 hover:bg-slate-600 p-1.5 rounded-xl text-left truncate">Oops, got you! ⚔️</button>
+                    <button onclick="app.sendPresetChat('Need a 6! 🎲')" class="bg-slate-700 hover:bg-slate-600 p-1.5 rounded-xl text-left truncate">Need a 6! 🎲</button>
+                    <button onclick="app.sendPresetChat('Well played! 👍')" class="bg-slate-700 hover:bg-slate-600 p-1.5 rounded-xl text-left truncate">Well played! 👍</button>
+                    <button onclick="app.sendPresetChat('Good game! 🤝')" class="bg-slate-700 hover:bg-slate-600 p-1.5 rounded-xl text-left truncate">Good game! 🤝</button>
+                </div>
+            </aside>
+        </section>
+
+    </main>
+
+    <!-- MODAL 1: AUTH / LOGIN MODAL (Google & Email) -->
+    <div id="modal-auth" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl relative">
+            <button onclick="app.closeModal('modal-auth')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+            <div class="w-14 h-14 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center text-3xl mx-auto mb-3">
+                🔐
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Multiplayer Login</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">
+                Sign in with Google or verified Email OTP to save your Coins, Friends & Rewards on the server!
+            </p>
+
+            <div id="auth-status-msg" class="hidden text-xs font-bold rounded-xl px-3 py-2 mb-3 text-left"></div>
+
+            <!-- Real Google Sign-In Container (rendered dynamically when GOOGLE_CLIENT_ID is set) -->
+            <div id="google-signin-btn-container" class="flex justify-center mb-2"></div>
+            <button id="google-fallback-btn" onclick="app.loginWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 px-4 rounded-2xl flex items-center justify-center gap-3 shadow-lg transition active:scale-95 mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </button>
+
+            <div class="flex items-center my-3 text-xs text-slate-500">
+                <div class="flex-1 border-t border-slate-700"></div>
+                <span class="px-2">or Email OTP</span>
+                <div class="flex-1 border-t border-slate-700"></div>
+            </div>
+
+            <!-- Step 1: Email Input -->
+            <div id="auth-email-step">
+                <input type="email" id="auth-email-input" placeholder="Your Email Address" onkeydown="if(event.key==='Enter') app.requestEmailOtp()" class="w-full bg-slate-900 border border-slate-700 rounded-2xl py-2.5 px-4 text-sm text-slate-200 placeholder-slate-500 mb-3 focus:outline-none focus:border-amber-400">
+                <button id="send-otp-btn" onclick="app.requestEmailOtp()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-2xl text-sm transition">
+                    Send OTP Code
+                </button>
+            </div>
+
+            <!-- Step 2: 6-Digit OTP Verification -->
+            <div id="auth-otp-step" class="hidden text-left">
+                <div class="flex items-center justify-between text-[11px] text-slate-300 mb-2 bg-slate-900/80 px-3 py-1.5 rounded-xl border border-slate-700">
+                    <span class="truncate">OTP for <strong id="auth-otp-target-email" class="text-amber-300"></strong></span>
+                    <button onclick="app.resetEmailOtpStep()" class="text-indigo-400 hover:text-indigo-300 font-bold ml-2 shrink-0">Change</button>
+                </div>
+                <input type="text" id="auth-name-input" maxlength="24" placeholder="Display Name (optional for new user)" class="w-full bg-slate-900 border border-slate-700 rounded-2xl py-2 px-4 text-xs text-slate-200 placeholder-slate-500 mb-2 focus:outline-none focus:border-amber-400">
+                <input type="text" id="auth-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" onkeydown="if(event.key==='Enter') app.verifyEmailOtp()" class="w-full bg-slate-900 border border-slate-700 rounded-2xl py-2.5 px-4 text-center font-mono tracking-[0.4em] text-base font-black text-emerald-300 placeholder-slate-500 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs mb-3 focus:outline-none focus:border-emerald-400">
+                <button id="verify-otp-btn" onclick="app.verifyEmailOtp()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-2xl text-sm transition mb-2">
+                    Verify OTP & Sign In
+                </button>
+                <button id="resend-otp-btn" onclick="app.requestEmailOtp(true)" class="w-full text-[11px] text-slate-400 hover:text-amber-300 font-semibold py-1 transition">
+                    Resend OTP Code
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: GUEST MODE SETUP (Single Player vs AI) -->
+    <div id="modal-guest-setup" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl relative">
+            <button onclick="app.closeModal('modal-guest-setup')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+            <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center text-3xl mx-auto mb-3">
+                🤖
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Single Player (vs AI Bot)</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">
+                Select player count:
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 mb-5">
+                <button onclick="app.startGuestGame(2)" class="bg-slate-700/80 hover:bg-emerald-600/40 border-2 border-slate-600 hover:border-emerald-500 rounded-2xl p-4 flex flex-col items-center gap-1 transition">
+                    <span class="text-2xl">👥</span>
+                    <span class="font-bold text-sm text-white">2 Players</span>
+                    <span class="text-[10px] text-slate-400">You + 1 AI Bot</span>
+                </button>
+                <button onclick="app.startGuestGame(4)" class="bg-slate-700/80 hover:bg-emerald-600/40 border-2 border-slate-600 hover:border-emerald-500 rounded-2xl p-4 flex flex-col items-center gap-1 transition">
+                    <span class="text-2xl">👨‍👩‍👧‍👦</span>
+                    <span class="font-bold text-sm text-white">4 Players</span>
+                    <span class="text-[10px] text-slate-400">You + 3 AI Bots</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: STATE & POOL SELECTOR (Multiplayer) -->
+    <div id="modal-state-select" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button onclick="app.closeModal('modal-state-select')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+            <h3 class="text-xl font-extrabold text-white mb-1">Select Room Lobby</h3>
+            <p class="text-xs text-slate-400 mb-4">Choose All-India public room or your preferred regional room:</p>
+
+            <!-- State Choice Buttons -->
+            <div class="grid grid-cols-2 gap-2 mb-4" id="state-options">
+                <button onclick="app.setSelectedState('All India', '🇮🇳')" class="state-btn active bg-blue-600/30 border-2 border-blue-500 rounded-2xl p-3 flex items-center gap-2.5 text-left transition">
+                    <span class="text-2xl">🇮🇳</span>
+                    <div>
+                        <div class="font-bold text-sm text-white">All India</div>
+                        <div class="text-[10px] text-blue-300">Public Lobby</div>
+                    </div>
+                </button>
+                <button onclick="app.setSelectedState('Kerala', '🌴')" class="state-btn bg-slate-700/60 border-2 border-transparent hover:border-slate-500 rounded-2xl p-3 flex items-center gap-2.5 text-left transition">
+                    <span class="text-2xl">🌴</span>
+                    <div>
+                        <div class="font-bold text-sm text-white">Kerala</div>
+                        <div class="text-[10px] text-slate-400">Regional Room</div>
+                    </div>
+                </button>
+                <button onclick="app.setSelectedState('Tamil Nadu', '🛕')" class="state-btn bg-slate-700/60 border-2 border-transparent hover:border-slate-500 rounded-2xl p-3 flex items-center gap-2.5 text-left transition">
+                    <span class="text-2xl">🛕</span>
+                    <div>
+                        <div class="font-bold text-sm text-white">Tamil Nadu</div>
+                        <div class="text-[10px] text-slate-400">Regional Room</div>
+                    </div>
+                </button>
+                <button onclick="app.setSelectedState('Karnataka', '🐘')" class="state-btn bg-slate-700/60 border-2 border-transparent hover:border-slate-500 rounded-2xl p-3 flex items-center gap-2.5 text-left transition">
+                    <span class="text-2xl">🐘</span>
+                    <div>
+                        <div class="font-bold text-sm text-white">Karnataka</div>
+                        <div class="text-[10px] text-slate-400">Regional Room</div>
+                    </div>
+                </button>
+                <button onclick="app.setSelectedState('Maharashtra', '🏰')" class="state-btn bg-slate-700/60 border-2 border-transparent hover:border-slate-500 rounded-2xl p-3 flex items-center gap-2.5 text-left transition">
+                    <span class="text-2xl">🏰</span>
+                    <div>
+                        <div class="font-bold text-sm text-white">Maharashtra</div>
+                        <div class="text-[10px] text-slate-400">Regional Room</div>
+                    </div>
+                </button>
+                <button onclick="app.setSelectedState('Delhi NCR', '👑')" class="state-btn bg-slate-700/60 border-2 border-transparent hover:border-slate-500 rounded-2xl p-3 flex items-center gap-2.5 text-left transition">
+                    <span class="text-2xl">👑</span>
+                    <div>
+                        <div class="font-bold text-sm text-white">Delhi NCR</div>
+                        <div class="text-[10px] text-slate-400">Regional Room</div>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Pool Selection -->
+            <div class="text-xs font-bold text-slate-300 mb-2">Select Coin Pool:</div>
+            <div class="grid grid-cols-3 gap-2 mb-4" id="pool-options">
+                <button onclick="app.setSelectedPool(100)" class="pool-btn active bg-amber-500/20 border-2 border-amber-500 rounded-xl p-2 text-center transition">
+                    <div class="text-xs font-black text-amber-300">🪙 100</div>
+                    <div class="text-[9px] text-slate-400">Beginner</div>
+                </button>
+                <button onclick="app.setSelectedPool(1000)" class="pool-btn bg-slate-700/50 border-2 border-transparent hover:border-slate-500 rounded-xl p-2 text-center transition">
+                    <div class="text-xs font-black text-amber-300">🪙 1,000</div>
+                    <div class="text-[9px] text-slate-400">Club</div>
+                </button>
+                <button onclick="app.setSelectedPool(2000)" class="pool-btn bg-slate-700/50 border-2 border-transparent hover:border-slate-500 rounded-xl p-2 text-center transition">
+                    <div class="text-xs font-black text-amber-300">🪙 2,000</div>
+                    <div class="text-[9px] text-slate-400">Pro</div>
+                </button>
+                <button onclick="app.setSelectedPool(5000)" class="pool-btn bg-slate-700/50 border-2 border-transparent hover:border-slate-500 rounded-xl p-2 text-center transition">
+                    <div class="text-xs font-black text-amber-300">🪙 5,000</div>
+                    <div class="text-[9px] text-slate-400">Master</div>
+                </button>
+                <button onclick="app.setSelectedPool(10000)" class="pool-btn bg-slate-700/50 border-2 border-transparent hover:border-slate-500 rounded-xl p-2 text-center transition">
+                    <div class="text-xs font-black text-amber-300">🪙 10,000</div>
+                    <div class="text-[9px] text-slate-400">Champion</div>
+                </button>
+                <button onclick="app.setSelectedPool(50000)" class="pool-btn bg-slate-700/50 border-2 border-transparent hover:border-slate-500 rounded-xl p-2 text-center transition">
+                    <div class="text-xs font-black text-amber-300">🪙 50,000</div>
+                    <div class="text-[9px] text-slate-400">High Roller</div>
+                </button>
+            </div>
+
+            <!-- Join Button -->
+            <button onclick="app.joinSelectedLobby()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black py-3.5 rounded-2xl shadow-lg transition active:scale-95">
+                ENTER ROOM 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 4: REWARDED AD SIMULATOR -->
+    <div id="modal-reward-ad" class="fixed inset-0 bg-black/90 backdrop-blur z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl relative">
+            <div class="w-full aspect-video bg-gradient-to-tr from-purple-800 to-indigo-900 rounded-2xl flex flex-col items-center justify-center p-4 mb-4 border border-indigo-500/30">
+                <span class="text-4xl animate-bounce">📺</span>
+                <span class="text-sm font-bold text-white mt-2">Sponsored Ad Preview</span>
+                <span class="text-xs text-indigo-300">Support Ludo India!</span>
+            </div>
+            <h4 class="text-lg font-bold text-white mb-1">+200 Coins Reward</h4>
+            <p class="text-xs text-slate-400 mb-4" id="ad-status-text">Playing ad (5s)...</p>
+
+            <button id="ad-claim-btn" onclick="app.claimAdReward()" disabled class="w-full bg-slate-700 text-slate-400 font-bold py-3 rounded-2xl transition text-sm">
+                Claim Reward (5s)
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 5: VICTORY & LEADERBOARD -->
+    <div id="modal-game-over" class="fixed inset-0 bg-black/80 backdrop-blur z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border-2 border-amber-500 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div class="text-5xl mb-2 animate-bounce">🏆</div>
+            <h3 class="text-2xl font-black text-amber-400" id="game-over-title">Match Leaderboard</h3>
+            <p class="text-xs text-slate-300 mt-1 mb-4" id="game-over-desc">Final Standings & Rewards</p>
+
+            <!-- Ranked Leaderboard List -->
+            <div id="game-over-leaderboard" class="flex flex-col gap-2 mb-4 text-left">
+                <!-- Populated dynamically -->
+            </div>
+
+            <div class="bg-slate-900/80 rounded-2xl p-3 mb-5 border border-slate-700 text-sm flex items-center justify-between px-4">
+                <span class="text-xs text-slate-400 font-semibold">Your Prize Earned:</span>
+                <span class="text-lg font-black text-emerald-400" id="game-over-prize">+0 Coins 🪙</span>
+            </div>
+
+            <button onclick="app.showHome()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:scale-105 active:scale-95 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition">
+                Return to Home 🏠
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 6: FRIENDS HUB & DIRECT CHAT BOX -->
+    <div id="modal-friends" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-5 shadow-2xl relative flex flex-col max-h-[88vh]">
+            <button onclick="app.closeFriendsModal()" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+
+            <!-- PANEL A: FRIENDS LIST & REQUESTS -->
+            <div id="friends-list-panel" class="flex flex-col gap-4 overflow-y-auto pr-1">
+                <div>
+                    <h3 class="text-xl font-extrabold text-white flex items-center gap-2">👥 Friends & Chat</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Add players, accept requests, and send daily text (20/day) & voice notes (5/day).</p>
+                </div>
+
+                <!-- Search / Add User -->
+                <div class="flex gap-2">
+                    <input type="text" id="friend-search-input" placeholder="Search player name or email..." onkeydown="if(event.key==='Enter') app.searchUsers()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400">
+                    <button onclick="app.searchUsers()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-3 py-2 rounded-xl transition">Find</button>
+                </div>
+
+                <!-- Search Results -->
+                <div id="friend-search-results" class="hidden flex-col gap-1.5 bg-slate-900/70 border border-slate-700 rounded-2xl p-2.5"></div>
+
+                <!-- Pending Incoming Requests -->
+                <div id="friend-requests-section" class="hidden flex-col gap-2">
+                    <div class="text-xs font-bold text-amber-400 uppercase tracking-wider">Friend Requests</div>
+                    <div id="friend-requests-list" class="flex flex-col gap-2"></div>
+                </div>
+
+                <!-- Friends List -->
+                <div class="flex flex-col gap-2">
+                    <div class="text-xs font-bold text-slate-300 uppercase tracking-wider">My Friends</div>
+                    <div id="friends-list" class="flex flex-col gap-2 text-xs text-slate-400">
+                        No friends yet. Add players online or from a match!
+                    </div>
+                </div>
+
+                <!-- Online Players Discovery -->
+                <div class="flex flex-col gap-2">
+                    <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Online Players Now</div>
+                    <div id="online-users-list" class="flex flex-col gap-1.5 text-xs text-slate-400">
+                        No other online players right now.
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL B: FRIEND DIRECT CHAT BOX -->
+            <div id="friend-chat-panel" class="hidden flex-col h-[70vh]">
+                <div class="flex items-center justify-between gap-3 border-b border-slate-700 pb-3 mb-3">
+                    <div class="flex items-center gap-3">
+                        <button onclick="app.backToFriendsList()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl">← Back</button>
+                        <div>
+                            <div id="chat-friend-name" class="font-bold text-sm text-white">Friend</div>
+                            <div id="chat-friend-status" class="text-[10px] text-emerald-400">Online</div>
+                        </div>
+                    </div>
+                    <button id="chat-friend-invite-btn" onclick="app.inviteActiveFriendToGame()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl transition">
+                        🎮 Play Ludo
+                    </button>
+                </div>
+
+                <!-- Messages Feed -->
+                <div id="friend-chat-messages" class="flex-1 overflow-y-auto flex flex-col gap-2.5 pr-1 mb-3">
+                    <!-- Messages injected dynamically -->
+                </div>
+
+                <!-- Daily Quotas Display -->
+                <div class="flex items-center justify-between text-[10px] text-slate-400 bg-slate-900/70 border border-slate-700/80 rounded-xl px-3 py-1.5 mb-2">
+                    <span id="friend-daily-text-quota">💬 Texts left today: 20/20</span>
+                    <span id="friend-daily-voice-quota">🎙️ Voice left today: 5/5</span>
+                </div>
+
+                <!-- Message & Voice Note Composer -->
+                <div class="flex items-center gap-2">
+                    <input type="text" id="friend-dm-input" maxlength="500" placeholder="Write a message..." onkeydown="if(event.key==='Enter') app.sendFriendText()" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400">
+                    <button onclick="app.sendFriendText()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-3.5 py-2.5 rounded-xl transition">Send</button>
+                    <button id="friend-voice-record-btn" onclick="app.toggleFriendVoiceRecord()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-3 py-2.5 rounded-xl transition flex items-center gap-1" title="Record Voice Note (max 12s)">
+                        <span>🎙️</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: USER PROFILE -->
+    <div id="modal-profile" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl relative">
+            <button onclick="app.closeModal('modal-profile')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+            <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-3xl mx-auto mb-3 shadow-lg">👤</div>
+            <h3 id="profile-modal-name" class="text-xl font-black text-white">Player</h3>
+            <p id="profile-modal-id" class="text-[11px] text-slate-400 mb-4"></p>
+
+            <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3 text-left text-xs flex flex-col gap-1.5 mb-4">
+                <div class="flex justify-between"><span class="text-slate-400">Region:</span><span id="profile-modal-state" class="font-bold text-emerald-300">All India</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Coins Balance:</span><span id="profile-modal-coins" class="font-bold text-amber-300">500 🪙</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Free Voice Chats:</span><span id="profile-modal-voice" class="font-bold text-white">3</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Free Custom Texts:</span><span id="profile-modal-text" class="font-bold text-white">5</span></div>
+            </div>
+
+            <button onclick="app.logoutAccount()" class="w-full bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 font-bold py-2.5 rounded-2xl text-xs transition">
+                Sign Out / Switch Account
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 8: PRIVATE ROOM (PLAY WITH FRIENDS) -->
+    <div id="modal-private-room" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <button onclick="app.closeModal('modal-private-room')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 flex items-center justify-center text-2xl mx-auto mb-2">🎮</div>
+                <h3 class="text-xl font-extrabold text-white">Play with Friends</h3>
+                <p class="text-xs text-slate-400 mt-0.5">Create a room with a 6-digit password or join with your friend's code</p>
+            </div>
+
+            <!-- Join with Code -->
+            <div class="bg-slate-900/70 border border-slate-700 rounded-2xl p-3.5 mb-4">
+                <div class="text-xs font-bold text-emerald-300 mb-2">Join Friend's Room</div>
+                <div class="flex gap-2">
+                    <input type="text" id="private-room-code-input" maxlength="8" placeholder="Enter 6-digit code" onkeydown="if(event.key==='Enter') app.joinPrivateRoom()" class="flex-1 bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-amber-300 font-mono font-bold tracking-widest uppercase placeholder-slate-500 placeholder:tracking-normal placeholder:font-sans focus:outline-none focus:border-amber-400">
+                    <button onclick="app.joinPrivateRoom()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition">Join</button>
+                </div>
+            </div>
+
+            <div class="flex items-center my-3 text-xs text-slate-500">
+                <div class="flex-1 border-t border-slate-700"></div>
+                <span class="px-2">or Create New Room</span>
+                <div class="flex-1 border-t border-slate-700"></div>
+            </div>
+
+            <!-- Custom Room Code / Password Input -->
+            <div class="mb-3">
+                <div class="text-[11px] font-bold text-slate-300 mb-1.5">Set Room Code / Password (4-8 chars):</div>
+                <div class="flex gap-2">
+                    <input type="text" id="create-room-code-input" maxlength="8" placeholder="e.g. 123456 (or Random)" class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-3 py-2 text-sm text-amber-300 font-mono font-bold tracking-widest uppercase placeholder-slate-500 placeholder:tracking-normal placeholder:font-sans focus:outline-none focus:border-indigo-400">
+                    <button onclick="app.fillRandomRoomCode()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold px-3 py-2 rounded-xl transition" title="Generate Random 6-Digit Code">🎲 Random</button>
+                </div>
+            </div>
+
+            <!-- Player Count & Pool for Create -->
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <button onclick="app.setPrivateMaxPlayers(2)" id="priv-p-2" class="priv-p-btn bg-indigo-600/40 border-2 border-indigo-400 rounded-xl py-2 text-xs font-bold text-white">2 Players (1v1)</button>
+                <button onclick="app.setPrivateMaxPlayers(4)" id="priv-p-4" class="priv-p-btn bg-slate-700/60 border-2 border-transparent rounded-xl py-2 text-xs font-bold text-slate-300">4 Players</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <button onclick="app.setPrivatePool(100, this)" class="priv-pool-btn bg-amber-500/20 border-2 border-amber-500 rounded-xl py-1.5 text-xs font-black text-amber-300">🪙 100</button>
+                <button onclick="app.setPrivatePool(1000, this)" class="priv-pool-btn bg-slate-700/60 border-2 border-transparent rounded-xl py-1.5 text-xs font-black text-amber-300">🪙 1,000</button>
+                <button onclick="app.setPrivatePool(5000, this)" class="priv-pool-btn bg-slate-700/60 border-2 border-transparent rounded-xl py-1.5 text-xs font-black text-amber-300">🪙 5,000</button>
+            </div>
+
+            <button onclick="app.createPrivateRoom()" class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black py-3 rounded-2xl shadow-lg text-sm transition">
+                Create Private Room 🔑
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 9: DAILY BONUS & LUCKY SPIN WHEEL -->
+    <div id="modal-rewards-hub" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-amber-500/40 rounded-3xl max-w-md w-full p-5 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+            <button onclick="app.closeModal('modal-rewards-hub')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+
+            <div class="text-center mb-4">
+                <h3 class="text-xl font-black text-amber-300">🎁 Daily Bonus & Lucky Spin</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">Earn free coins every day to join higher pools!</p>
+            </div>
+
+            <!-- Section 1: 7-Day Streak -->
+            <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3.5 mb-4">
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-bold text-white">7-Day Login Streak</span>
+                    <span id="daily-streak-badge" class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-bold">Day 1</span>
+                </div>
+                <div id="daily-streak-grid" class="grid grid-cols-4 gap-2 mb-3">
+                    <!-- Populated dynamically -->
+                </div>
+                <button id="claim-daily-btn" onclick="app.claimDailyBonus()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow transition">
+                    🎁 Claim Today's Bonus
+                </button>
+            </div>
+
+            <!-- Section 2: Lucky Spin Wheel -->
+            <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-4 text-center">
+                <div class="text-xs font-bold text-white mb-3">🎡 Daily Lucky Spin (Up to 1,000 🪙)</div>
+
+                <div class="relative w-52 h-52 mx-auto mb-4">
+                    <!-- Pointer Arrow -->
+                    <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 text-amber-400 text-2xl drop-shadow">▼</div>
+                    <!-- Rotating Wheel -->
+                    <div id="lucky-spin-wheel" class="w-full h-full rounded-full border-4 border-amber-400 shadow-2xl relative overflow-hidden"
+                         style="background: conic-gradient(#f43f5e 0deg 45deg, #10b981 45deg 90deg, #3b82f6 90deg 135deg, #f59e0b 135deg 180deg, #8b5cf6 180deg 225deg, #ec4899 225deg 270deg, #06b6d4 270deg 315deg, #eab308 315deg 360deg); transition: transform 4s cubic-bezier(0.15, 0.85, 0.2, 1);">
+                        <div id="spin-wheel-labels" class="absolute inset-0"></div>
+                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-900 border-2 border-amber-400 flex items-center justify-center text-sm font-black text-amber-300 shadow">
+                            🪙
+                        </div>
+                    </div>
+                </div>
+
+                <button id="spin-wheel-btn" onclick="app.spinLuckyWheel()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-black py-3 rounded-xl text-xs shadow-lg transition">
+                    🎡 SPIN NOW (1 Free Daily)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden container for remote WebRTC peer audio streams -->
+    <div id="remote-audio-container" class="hidden"></div>
+
+    <!-- Scripts -->
+    <script src="/js/audio.js?v=11"></script>
+    <script src="/js/voice.js?v=11"></script>
+    <script src="/js/board.js?v=11"></script>
+    <script src="/js/app.js?v=11"></script>
+</body>
+</html>
