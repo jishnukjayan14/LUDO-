@@ -54,8 +54,10 @@ class DataStore:
         self.database_url = database_url if database_url is not None else (
             os.environ.get("DATABASE_URL", "").strip() if path is None else ""
         )
+        if self.database_url.startswith("postgres://"):
+            self.database_url = "postgresql://" + self.database_url[len("postgres://"):]
         self.use_postgres = bool(
-            self.database_url and self.database_url.startswith(("postgres://", "postgresql://"))
+            self.database_url and self.database_url.startswith("postgresql://")
         )
 
         if path is None:

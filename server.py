@@ -1220,10 +1220,18 @@ class HealthHandler(BaseJsonHandler):
             "activeGames": len(active_games),
         })
 
+    def head(self):
+        self.set_status(200)
+        self.finish()
+
 
 class MainHandler(tornado.web.RequestHandler):
     def get(self):
         self.render(os.path.join(STATIC_PATH, "index.html"))
+
+    def head(self):
+        self.set_status(200)
+        self.finish()
 
 
 def make_app():

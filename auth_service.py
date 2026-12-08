@@ -95,6 +95,7 @@ def verify_session_token(token: str, secret: str) -> Optional[Dict[str, Any]]:
 
 def get_auth_config() -> Dict[str, Any]:
     google_client_id = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+    brevo_key = os.environ.get("BREVO_API_KEY", "").strip()
     resend_key = os.environ.get("RESEND_API_KEY", "").strip()
     smtp_user = os.environ.get("SMTP_USER", "").strip()
     smtp_pass = os.environ.get("SMTP_PASS", "").strip()
@@ -103,7 +104,7 @@ def get_auth_config() -> Dict[str, Any]:
         "googleEnabled": bool(google_client_id),
         "googleClientId": google_client_id,
         "emailOtpEnabled": True,
-        "emailDeliveryConfigured": bool(resend_key or (smtp_user and smtp_pass)),
+        "emailDeliveryConfigured": bool(brevo_key or resend_key or (smtp_user and smtp_pass)),
         "isProduction": is_prod,
     }
 
@@ -117,7 +118,7 @@ async def verify_google_id_token(id_token: str, expected_client_id: str) -> Tupl
     url = f"https://oauth2.googleapis.com/tokeninfo?id_token={urllib.parse.quote(id_token)}"
     client = tornado.httpclient.AsyncHTTPClient()
     try:
-        resp = await client.fetch(url, request_timeout=10.0)
+        resp = await client.fetch(url, request_timeout=10.0, raise_error=False)
     except Exception:
         return False, "Could not verify Google token right now. Please try again.", None
 
@@ -188,6 +189,47 @@ def _send_smtp_sync(host: str, port: int, user: str, password: str, sender: str,
 
 
 async def deliver_email_otp(email: str, otp_code: str) -> Tuple[bool, str, str]:
+    otp_html = (
+        "<div style=\"font-family:sans-serif;max-width:420px;margin:auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;\">"
+        "<h2 style=\"color:#fbbf24;margin-top:0;\">🎲 Ludo India</h2>"
+        "<p>Use the verification code below to sign in:</p>"
+        f"<div style=\"font-size:32px;font-weight:800;letter-spacing:8px;text-align:center;padding:16px;background:#1e293b;border-radius:12px;color:#34d399;\">{otp_code}</div>"
+        "<p style=\"font-size:12px;color:#94a3b8;margin-top:16px;\">Valid for 10 minutes. Do not share this code with anyone.</p>"
+        "</div>"
+    )
+
+    brevo_key = os.environ.get("BREVO_API_KEY", "").strip()
+    brevo_sender_email = (os.environ.get("BREVO_SENDER_EMAIL") or os.environ.get("SMTP_USER") or "").strip()
+    brevo_sender_name = os.environ.get("BREVO_SENDER_NAME", "Ludo India").strip()
+    if brevo_key and brevo_sender_email:
+        client = tornado.httpclient.AsyncHTTPClient()
+        body = json.dumps({
+            "sender": {"name": brevo_sender_name, "email": brevo_sender_email},
+            "to": [{"email": email}],
+            "subject": f"Ludo India Login OTP: {otp_code}",
+            "htmlContent": otp_html,
+        })
+        try:
+            resp = await client.fetch(
+                "https://api.brevo.com/v3/smtp/email",
+                method="POST",
+                headers={
+                    "api-key": brevo_key,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                },
+                body=body,
+                request_timeout=10.0,
+                raise_error=False,
+            )
+            if 200 <= resp.code < 300:
+                return True, "brevo", f"6-digit OTP sent to {email}. Check your inbox!"
+            print(f"[Ludo India AUTH] Brevo error {resp.code}: {resp.body}")
+            return False, "brevo", "Failed to send OTP email via Brevo."
+        except Exception as exc:
+            print(f"[Ludo India AUTH] Brevo exception: {exc}")
+            return False, "brevo", "Could not reach email service. Please try again."
+
     resend_key = os.environ.get("RESEND_API_KEY", "").strip()
     resend_from = os.environ.get("RESEND_FROM", "Ludo India <onboarding@resend.dev>").strip()
     if resend_key:
@@ -196,11 +238,7 @@ async def deliver_email_otp(email: str, otp_code: str) -> Tuple[bool, str, str]:
             "from": resend_from,
             "to": [email],
             "subject": f"Ludo India Login OTP: {otp_code}",
-            "html": (
-                f"<p>Your <b>Ludo India</b> login code is: "
-                f"<strong style='font-size:22px;letter-spacing:4px;'>{otp_code}</strong></p>"
-                "<p>This code expires in 10 minutes.</p>"
-            ),
+            "html": otp_html,
         })
         try:
             resp = await client.fetch(
@@ -212,11 +250,14 @@ async def deliver_email_otp(email: str, otp_code: str) -> Tuple[bool, str, str]:
                 },
                 body=body,
                 request_timeout=10.0,
+                raise_error=False,
             )
             if 200 <= resp.code < 300:
                 return True, "resend", f"6-digit OTP sent to {email}. Check your inbox!"
+            print(f"[Ludo India AUTH] Resend error {resp.code}: {resp.body}")
             return False, "resend", "Failed to send OTP email via Resend."
-        except Exception:
+        except Exception as exc:
+            print(f"[Ludo India AUTH] Resend exception: {exc}")
             return False, "resend", "Could not reach email service. Please try again."
 
     smtp_user = os.environ.get("SMTP_USER", "").strip()
