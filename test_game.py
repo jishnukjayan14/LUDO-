@@ -877,6 +877,55 @@ class TestSocialVoiceStore(unittest.TestCase):
             server.connected_clients.pop("sock_cnt_a", None)
             server.connected_clients.pop("sock_cnt_b", None)
 
+    def test_global_open_lobby_chat_and_room_share(self):
+        msgs_a, msgs_b = [], []
+        sa = object.__new__(server.LudoSocketHandler)
+        sa.player_id, sa.account_id, sa.player_name, sa.state_region = "sock_g_a", "acc_a", "Aarav", "Kerala"
+        sa.current_room_key, sa.current_game_id, sa.voice_active = None, None, False
+        sa._last_global_chat_ts = 0.0
+        sa.write_message = lambda m: msgs_a.append(json.loads(m))
+
+        sb = object.__new__(server.LudoSocketHandler)
+        sb.player_id, sb.account_id, sb.player_name, sb.state_region = "sock_g_b", None, "Guest", "All India"
+        sb.current_room_key, sb.current_game_id, sb.voice_active = None, None, False
+        sb._last_global_chat_ts = 0.0
+        sb.write_message = lambda m: msgs_b.append(json.loads(m))
+
+        server.connected_clients["sock_g_a"] = sa
+        server.connected_clients["sock_g_b"] = sb
+        try:
+            with patch.object(server, "store", self.store):
+                # Guest says Hi before joining any game
+                sb.on_message(json.dumps({"type": "SEND_GLOBAL_CHAT", "text": "Hi everyone! Anyone playing?"}))
+                g_a = next(m["message"] for m in msgs_a if m["type"] == "GLOBAL_CHAT_MESSAGE")
+                self.assertEqual(g_a["text"], "Hi everyone! Anyone playing?")
+                self.assertIn("Guest", g_a["fromName"])
+
+                # Rate limit blocks immediate second spam message
+                sb.on_message(json.dumps({"type": "SEND_GLOBAL_CHAT", "text": "Spam"}))
+                self.assertTrue(any(m["type"] == "TOAST_ERROR" for m in msgs_b))
+
+                # User A creates private room and calls players in Global Chat
+                sa._create_and_join_private_room(pool=100, max_players=2, custom_code="778899")
+                sa.on_message(json.dumps({
+                    "type": "SEND_GLOBAL_CHAT",
+                    "text": "Join my room!",
+                    "shareCurrentRoom": True
+                }))
+                shared = [m["message"] for m in msgs_b if m["type"] == "GLOBAL_CHAT_MESSAGE"][-1]
+                self.assertEqual(shared["roomCode"], "778899")
+
+                # Persisted across DataStore reload
+                reloaded = DataStore(self.store.db_path)
+                hist = reloaded.get_global_chat_messages(50)
+                self.assertEqual(len(hist), 2)
+                self.assertEqual(hist[1]["roomCode"], "778899")
+        finally:
+            sa._leave_current_lobby()
+            server.lobbies.clear()
+            server.connected_clients.pop("sock_g_a", None)
+            server.connected_clients.pop("sock_g_b", None)
+
 
 if __name__ == '__main__':
     unittest.main()

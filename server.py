@@ -301,6 +301,7 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
         self.current_room_key: Optional[str] = None
         self.current_game_id: Optional[str] = None
         self.voice_active = False
+        self._last_global_chat_ts = 0.0
         connected_clients[self.player_id] = self
 
         self.send_json({
@@ -308,6 +309,7 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
             "playerId": self.player_id,
             "serverVersion": 4,
             "onlineStats": get_online_stats(),
+            "globalChat": store.get_global_chat_messages(50),
         })
         broadcast_online_stats()
 
@@ -361,6 +363,52 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
                 "type": "LEADERBOARD_DATA",
                 **store.get_global_leaderboard(20, self.account_id),
             })
+
+        elif msg_type == "GET_GLOBAL_CHAT":
+            self.send_json({
+                "type": "GLOBAL_CHAT_HISTORY",
+                "messages": store.get_global_chat_messages(50),
+            })
+
+        elif msg_type == "SEND_GLOBAL_CHAT":
+            now = time.time()
+            last_ts = getattr(self, "_last_global_chat_ts", 0.0)
+            if now - last_ts < 1.5:
+                self.send_json({"type": "TOAST_ERROR", "message": "Please wait a moment before sending another message."})
+                return
+
+            raw_text = (data.get("text") or "").strip()
+            share_room = bool(data.get("shareCurrentRoom"))
+            room_code = None
+            pool = None
+            if share_room and self.current_room_key and self.current_room_key in lobbies:
+                lob = lobbies[self.current_room_key]
+                pool = lob.get("pool")
+                if lob.get("is_private") and lob.get("room_code"):
+                    room_code = lob["room_code"]
+
+            sender_id = self.account_id or self.player_id
+            sender_name = self.player_name if (self.account_id or self.player_name != "Player") else f"Guest {self.player_id[-4:]}"
+            ok, err, formatted = store.add_global_chat_message(
+                sender_id,
+                sender_name,
+                self.state_region,
+                raw_text,
+                room_code=room_code,
+                pool=pool,
+            )
+            if not ok or not formatted:
+                self.send_json({"type": "TOAST_ERROR", "message": err or "Could not send message."})
+                return
+
+            self._last_global_chat_ts = now
+            payload = {"type": "GLOBAL_CHAT_MESSAGE", "message": formatted}
+            for c in list(connected_clients.values()):
+                try:
+                    if hasattr(c, "send_json"):
+                        c.send_json(payload)
+                except Exception:
+                    pass
 
         elif msg_type == "CLAIM_DAILY_BONUS":
             if not self.account_id:

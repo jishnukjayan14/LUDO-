@@ -55,6 +55,7 @@ class DesiLudoApp {
         this.rewardsState = null;
         this.wheelRotation = 0;
         this.isSpinning = false;
+        this.globalChatMessages = [];
         this.deferredInstallPrompt = null;
         const urlParams = new URLSearchParams(window.location.search);
         const rawRoom = (urlParams.get('room') || '').trim().toUpperCase();
@@ -131,6 +132,10 @@ class DesiLudoApp {
                 if (data.onlineStats) {
                     this.updateOnlineStatsUI(data.onlineStats);
                 }
+                if (Array.isArray(data.globalChat)) {
+                    this.globalChatMessages = data.globalChat;
+                    this.renderGlobalChat();
+                }
                 if (this.pendingJoinRoomCode && !this.user.isLoggedIn) {
                     this.showGlobalToast(`🔐 Sign in to join Private Room ${this.pendingJoinRoomCode}!`);
                     this.openAuthModal(false);
@@ -139,6 +144,21 @@ class DesiLudoApp {
 
             case 'ONLINE_STATS':
                 this.updateOnlineStatsUI(data);
+                break;
+
+            case 'GLOBAL_CHAT_HISTORY':
+                this.globalChatMessages = data.messages || [];
+                this.renderGlobalChat();
+                break;
+
+            case 'GLOBAL_CHAT_MESSAGE':
+                if (data.message) {
+                    this.globalChatMessages.push(data.message);
+                    if (this.globalChatMessages.length > 50) {
+                        this.globalChatMessages = this.globalChatMessages.slice(-50);
+                    }
+                    this.renderGlobalChat();
+                }
                 break;
 
             case 'PROFILE_SYNC':
@@ -1776,6 +1796,78 @@ class DesiLudoApp {
         document.querySelectorAll('.live-online-stats-text').forEach((el) => {
             el.innerText = label;
         });
+    }
+
+    renderGlobalChat() {
+        const feed = document.getElementById('global-chat-feed');
+        if (!feed) return;
+        const msgs = this.globalChatMessages || [];
+        if (!msgs.length) {
+            feed.innerHTML = '<div class="text-[11px] text-slate-500 text-center my-auto">Say Hi to see who is online right now! 👋</div>';
+            return;
+        }
+
+        const myAccOrId = this.user.accountId || this.user.id;
+        feed.innerHTML = msgs.map((m) => {
+            const isMe = myAccOrId && m.fromId === myAccOrId;
+            const timeStr = m.timestamp
+                ? new Date(m.timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : '';
+            const joinBtn = m.roomCode
+                ? `<button onclick="app.joinRoomFromGlobalChat('${this._escapeHtml(m.roomCode)}')" class="mt-1 inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black px-2.5 py-1 rounded-lg shadow transition">🎮 Join Room #${this._escapeHtml(m.roomCode)}</button>`
+                : '';
+            return `
+                <div class="rounded-xl px-2.5 py-1.5 border ${isMe ? 'bg-indigo-950/60 border-indigo-500/40 ml-4' : 'bg-slate-800/80 border-slate-700/70 mr-4'}">
+                    <div class="flex items-center justify-between gap-2 text-[10px]">
+                        <span class="font-bold ${isMe ? 'text-indigo-300' : 'text-amber-300'} truncate">
+                            ${this._escapeHtml(m.fromName || 'Player')}
+                            <span class="text-[9px] text-slate-400 font-normal">• ${this._escapeHtml(m.state || 'All India')}</span>
+                        </span>
+                        <span class="text-[9px] text-slate-500 shrink-0">${timeStr}</span>
+                    </div>
+                    <div class="text-xs text-slate-100 mt-0.5 break-words">${this._escapeHtml(m.text)}</div>
+                    ${joinBtn}
+                </div>
+            `;
+        }).join('');
+        feed.scrollTop = feed.scrollHeight;
+    }
+
+    sendGlobalChat(presetText = null, shareCurrentRoom = false) {
+        const input = document.getElementById('global-chat-input');
+        const text = (presetText !== null ? presetText : (input ? input.value : '')).trim();
+        if (!text) return;
+
+        const sent = this.sendSocket({
+            type: 'SEND_GLOBAL_CHAT',
+            text,
+            shareCurrentRoom
+        });
+        if (sent && presetText === null && input) {
+            input.value = '';
+        }
+    }
+
+    announceLobbyInGlobalChat() {
+        if (!this.currentLobby) return;
+        const lob = this.currentLobby;
+        const msg = lob.isPrivate && lob.roomCode
+            ? `📢 Looking for players! Join my Private Room (${lob.pool}🪙 • ${lob.players.length}/${lob.maxPlayers} ready)!`
+            : `📢 Waiting in ${lob.state} Public Room (${lob.pool}🪙 • ${lob.players.length}/${lob.maxPlayers}) — join via Play Online!`;
+        this.sendGlobalChat(msg, true);
+        this.showGlobalToast('📢 Posted room invite to Global Open Chat!');
+    }
+
+    joinRoomFromGlobalChat(roomCode) {
+        if (!roomCode) return;
+        const code = String(roomCode).trim().toUpperCase();
+        if (!this.user.isLoggedIn) {
+            this.pendingJoinRoomCode = code;
+            this.showGlobalToast(`🔐 Sign in to join Room ${code}!`);
+            this.openAuthModal(false);
+            return;
+        }
+        this.joinPrivateRoom(code);
     }
 
     async openLeaderboardModal() {

@@ -1007,3 +1007,64 @@ class DataStore:
     def get_friend_messages(self, id1: str, id2: str) -> List[Dict[str, Any]]:
         thread_key = _make_thread_key(id1, id2)
         return list(self.messages.get(thread_key, []))
+
+    # ---------------- GLOBAL OPEN LOBBY CHAT ---------------- #
+
+    GLOBAL_CHAT_THREAD = "__GLOBAL_CHAT__"
+
+    def add_global_chat_message(
+        self,
+        from_id: str,
+        from_name: str,
+        state: str,
+        text: str,
+        room_code: Optional[str] = None,
+        pool: Optional[int] = None,
+    ) -> Tuple[bool, str, Optional[Dict[str, Any]]]:
+        clean_text = (text or "").strip()
+        if not clean_text:
+            return False, "Message cannot be empty.", None
+        if len(clean_text) > 220:
+            clean_text = clean_text[:220]
+
+        with self._lock:
+            now_ms = int(time.time() * 1000)
+            thread = self.messages.setdefault(self.GLOBAL_CHAT_THREAD, [])
+            msg = {
+                "id": f"gchat_{now_ms}_{len(thread)}",
+                "fromId": from_id,
+                "fromName": (from_name or "Player")[:24],
+                "toId": room_code or "",
+                "kind": "global",
+                "text": clean_text,
+                "audioData": json.dumps({"state": state or "All India", "pool": pool or 0}),
+                "timestamp": int(time.time()),
+            }
+            thread.append(msg)
+            if len(thread) > 50:
+                self.messages[self.GLOBAL_CHAT_THREAD] = thread[-50:]
+            self.save()
+            return True, "Sent", self._format_global_chat_item(msg)
+
+    @staticmethod
+    def _format_global_chat_item(m: Dict[str, Any]) -> Dict[str, Any]:
+        meta = {}
+        try:
+            if m.get("audioData", "").startswith("{"):
+                meta = json.loads(m["audioData"])
+        except Exception:
+            meta = {}
+        return {
+            "id": m["id"],
+            "fromId": m["fromId"],
+            "fromName": m["fromName"],
+            "state": meta.get("state", "All India"),
+            "pool": meta.get("pool") or None,
+            "roomCode": m.get("toId") or None,
+            "text": m.get("text", ""),
+            "timestamp": m.get("timestamp", 0),
+        }
+
+    def get_global_chat_messages(self, limit: int = 50) -> List[Dict[str, Any]]:
+        thread = self.messages.get(self.GLOBAL_CHAT_THREAD, [])
+        return [self._format_global_chat_item(m) for m in thread[-limit:]]

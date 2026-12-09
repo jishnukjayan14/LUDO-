@@ -199,6 +199,41 @@
                 <span class="bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-black text-[11px] px-3 py-1.5 rounded-xl shrink-0">TOP 20 →</span>
             </div>
 
+            <!-- Card 6: Global Open Lobby Chat (Before Match) -->
+            <div class="w-full bg-slate-800/90 border border-indigo-500/35 rounded-3xl p-4 shadow-2xl">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-1.5">
+                            <span>💬</span>
+                            <span>Open Lobby Chat</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400">Say Hi & gather online players before starting a room!</p>
+                    </div>
+                    <span class="inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="live-online-stats-text">1 Online</span>
+                    </span>
+                </div>
+
+                <div id="global-chat-feed" class="h-44 sm:h-48 overflow-y-auto bg-slate-900/80 border border-slate-700/80 rounded-2xl p-2.5 flex flex-col gap-2 mb-2.5">
+                    <div class="text-[11px] text-slate-500 text-center my-auto">Say Hi to see who is online right now! 👋</div>
+                </div>
+
+                <!-- 1-Tap Quick Greetings -->
+                <div class="flex flex-wrap gap-1.5 mb-2.5">
+                    <button onclick="app.sendGlobalChat('👋 Hi everyone! Anyone online?')" class="bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 px-2.5 py-1 rounded-full transition">👋 Hi everyone!</button>
+                    <button onclick="app.sendGlobalChat('🎮 Anyone up for a Ludo match?')" class="bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-slate-200 px-2.5 py-1 rounded-full transition">🎮 Anyone to play?</button>
+                    <button onclick="app.sendGlobalChat('🔥 Join 100🪙 public room!')" class="bg-slate-900 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-amber-300 px-2.5 py-1 rounded-full transition">🔥 100🪙 Match?</button>
+                </div>
+
+                <div class="flex gap-2">
+                    <input type="text" id="global-chat-input" maxlength="220" placeholder="Say Hi or ask players to join..." onkeydown="if(event.key==='Enter') app.sendGlobalChat()" class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-400">
+                    <button onclick="app.sendGlobalChat()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-4 py-2 rounded-xl transition shrink-0">
+                        Send
+                    </button>
+                </div>
+            </div>
+
             <!-- Features Highlights -->
             <div class="w-full bg-slate-800/40 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-around gap-3 text-xs text-slate-400">
                 <div class="flex items-center gap-2">
@@ -272,6 +307,9 @@
                     <button id="lobby-ready-btn" onclick="app.toggleReady()" class="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 font-bold text-white shadow-lg shadow-emerald-600/30 transition transform active:scale-95 flex items-center justify-center gap-2">
                         <span>✓</span>
                         <span id="lobby-ready-text">I AM READY</span>
+                    </button>
+                    <button onclick="app.announceLobbyInGlobalChat()" class="py-3 px-4 rounded-2xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-400/40 text-indigo-200 text-xs font-bold transition" title="Call online players in Global Chat to join this room">
+                        📢 Call Players
                     </button>
                     <button onclick="app.startLobbyNow()" class="py-3 px-4 rounded-2xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-slate-200 transition">
                         Start with AI Bots
@@ -884,9 +922,9 @@
     <div id="remote-audio-container" class="hidden"></div>
 
     <!-- Scripts -->
-    <script src="/js/audio.js?v=14"></script>
-    <script src="/js/voice.js?v=14"></script>
-    <script src="/js/board.js?v=14"></script>
-    <script src="/js/app.js?v=14"></script>
+    <script src="/js/audio.js?v=15"></script>
+    <script src="/js/voice.js?v=15"></script>
+    <script src="/js/board.js?v=15"></script>
+    <script src="/js/app.js?v=15"></script>
 </body>
 </html>
