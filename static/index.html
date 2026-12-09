@@ -17,70 +17,72 @@
 <body class="bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 min-h-screen text-slate-100 flex flex-col justify-between overflow-x-hidden">
 
     <!-- Top Navigation Header -->
-    <header class="w-full bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 sticky top-0 z-50 shadow-md">
-        <div class="max-w-5xl mx-auto flex items-center justify-between">
-            <div class="flex items-center gap-3 cursor-pointer" onclick="app.showHome()">
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-blue-600 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20">
+    <header class="w-full bg-slate-900/95 backdrop-blur border-b border-slate-800 px-2.5 sm:px-4 py-2 sm:py-3 sticky top-0 z-50 shadow-md">
+        <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 sm:gap-3 cursor-pointer shrink-0" onclick="app.showHome()">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-blue-600 flex items-center justify-center text-base sm:text-xl shadow-lg shadow-amber-500/20">
                     🎲
                 </div>
                 <div>
-                    <h1 class="font-black text-lg sm:text-xl tracking-wider leading-none text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400">
+                    <h1 class="font-black text-sm sm:text-xl tracking-wider leading-none text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400">
                         LUDO INDIA
                     </h1>
-                    <span class="text-[10px] text-amber-300 font-bold tracking-widest uppercase">Online Multiplayer</span>
+                    <span class="hidden sm:block text-[10px] text-amber-300 font-bold tracking-widest uppercase">Online Multiplayer</span>
                 </div>
             </div>
 
-            <!-- Profile & Coin Wallet -->
-            <div class="flex items-center gap-3">
+            <!-- Profile & Coin Wallet (Full responsive row on phones, inline on desktop) -->
+            <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-1 sm:gap-2.5">
                 <!-- Coin Wallet -->
-                <div class="flex items-center bg-slate-800/95 border border-amber-500/40 rounded-full px-3 py-1.5 shadow-inner gap-2">
-                    <span class="text-amber-400 text-lg leading-none">🪙</span>
-                    <span id="user-coins-display" class="font-extrabold text-amber-300 text-sm">500</span>
-                    <button onclick="app.openRewardAdModal()" class="w-6 h-6 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:scale-105 active:scale-95 text-slate-950 font-black text-xs flex items-center justify-center shadow transition-transform" title="Watch Ad for +200 Free Coins">
+                <div class="flex items-center bg-slate-800/95 border border-amber-500/40 rounded-full px-2 sm:px-3 py-1 sm:py-1.5 shadow-inner gap-1.5 sm:gap-2 shrink-0">
+                    <span class="text-amber-400 text-sm sm:text-lg leading-none">🪙</span>
+                    <span id="user-coins-display" class="font-extrabold text-amber-300 text-xs sm:text-sm">500</span>
+                    <button onclick="app.openRewardAdModal()" class="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 hover:scale-105 active:scale-95 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center shadow transition-transform" title="Watch Ad for +200 Free Coins">
                         +
                     </button>
                 </div>
 
-                <!-- Rewards Button (Daily Bonus + Lucky Spin) -->
-                <button onclick="app.openRewardsModal()" class="relative flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-amber-500/40 rounded-full py-1.5 px-2.5 text-xs font-bold text-amber-300 transition" title="Daily Bonus & Lucky Spin">
-                    <span>🎁</span>
-                    <span class="hidden md:inline">Rewards</span>
-                    <span id="rewards-badge" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
-                </button>
+                <div class="flex items-center gap-1 sm:gap-2">
+                    <!-- Rewards Button (Daily Bonus + Lucky Spin) -->
+                    <button onclick="app.openRewardsModal()" class="relative flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-amber-500/40 rounded-full py-1 sm:py-1.5 px-2 sm:px-2.5 text-xs font-bold text-amber-300 transition shrink-0" title="Daily Bonus & Lucky Spin">
+                        <span>🎁</span>
+                        <span class="hidden md:inline">Rewards</span>
+                        <span id="rewards-badge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-400 animate-ping"></span>
+                    </button>
 
-                <!-- All-India Leaderboard Button -->
-                <button onclick="app.openLeaderboardModal()" class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 rounded-full py-1.5 px-2.5 text-xs font-bold text-emerald-300 transition" title="All-India Global Leaderboard">
-                    <span>🏆</span>
-                    <span class="hidden md:inline">Ranks</span>
-                </button>
+                    <!-- All-India Leaderboard Button -->
+                    <button onclick="app.openLeaderboardModal()" class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 rounded-full py-1 sm:py-1.5 px-2 sm:px-2.5 text-xs font-bold text-emerald-300 transition shrink-0" title="All-India Global Leaderboard">
+                        <span>🏆</span>
+                        <span class="hidden md:inline">Ranks</span>
+                    </button>
 
-                <!-- Install PWA App Button (shown when installable on mobile/desktop) -->
-                <button id="install-pwa-btn" onclick="app.installPwaApp()" class="hidden items-center gap-1 bg-indigo-600 hover:bg-indigo-500 rounded-full py-1.5 px-2.5 text-xs font-bold text-white transition shadow" title="Install Ludo India App">
-                    <span>📲</span>
-                    <span class="hidden sm:inline">Install</span>
-                </button>
+                    <!-- Install PWA App Button (shown when installable on mobile/desktop) -->
+                    <button id="install-pwa-btn" onclick="app.installPwaApp()" class="hidden items-center gap-1 bg-indigo-600 hover:bg-indigo-500 rounded-full py-1 sm:py-1.5 px-2 sm:px-2.5 text-xs font-bold text-white transition shadow shrink-0" title="Install Ludo India App">
+                        <span>📲</span>
+                        <span class="hidden sm:inline">Install</span>
+                    </button>
 
-                <!-- Friends Button -->
-                <button onclick="app.openFriendsModal()" class="relative flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full py-1.5 px-3 text-xs font-bold text-slate-200 transition" title="Friends & Direct Chat">
-                    <span>👥</span>
-                    <span class="hidden sm:inline">Friends</span>
-                    <span id="friends-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
-                </button>
+                    <!-- Friends Button -->
+                    <button onclick="app.openFriendsModal()" class="relative flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full py-1 sm:py-1.5 px-2 sm:px-3 text-xs font-bold text-slate-200 transition shrink-0" title="Friends & Direct Chat">
+                        <span>👥</span>
+                        <span class="hidden sm:inline">Friends</span>
+                        <span id="friends-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow">0</span>
+                    </button>
 
-                <!-- User Profile Pill -->
-                <div id="user-profile-btn" onclick="app.handleProfileClick()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700/80 border border-slate-700 rounded-full py-1 px-3 cursor-pointer transition">
-                    <div id="user-avatar" class="w-7 h-7 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-xs font-bold shadow">
-                        👤
+                    <!-- User Profile Pill -->
+                    <div id="user-profile-btn" onclick="app.handleProfileClick()" class="flex items-center gap-1.5 sm:gap-2 bg-slate-800 hover:bg-slate-700/80 border border-slate-700 rounded-full py-0.5 sm:py-1 px-1.5 sm:px-3 cursor-pointer transition shrink-0" title="Profile & Stats">
+                        <div id="user-avatar" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-xs font-bold shadow">
+                            👤
+                        </div>
+                        <span id="user-name-display" class="text-xs font-bold text-slate-200 hidden sm:inline">Guest</span>
+                        <span id="user-state-badge" class="hidden sm:inline text-[10px] bg-blue-600/40 text-blue-300 px-1.5 py-0.5 rounded font-extrabold">All India</span>
                     </div>
-                    <span id="user-name-display" class="text-xs font-bold text-slate-200 hidden sm:inline">Guest</span>
-                    <span id="user-state-badge" class="text-[10px] bg-blue-600/40 text-blue-300 px-1.5 py-0.5 rounded font-extrabold">All India</span>
-                </div>
 
-                <!-- Sound Mute Toggle -->
-                <button onclick="app.toggleSound()" id="sound-btn" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm border border-slate-700 transition">
-                    🔊
-                </button>
+                    <!-- Sound Mute Toggle -->
+                    <button onclick="app.toggleSound()" id="sound-btn" class="w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-xs sm:text-sm border border-slate-700 transition shrink-0" title="Toggle Sound">
+                        🔊
+                    </button>
+                </div>
             </div>
         </div>
     </header>
@@ -286,25 +288,25 @@
             <!-- LEFT / MAIN COLUMN: Board & Controls -->
             <div class="w-full max-w-xl flex flex-col items-center gap-3">
                 <!-- Game Top Status Bar -->
-                <div class="w-full bg-slate-800/90 border border-slate-700/80 rounded-2xl p-2.5 px-4 flex items-center justify-between shadow-lg text-xs">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span id="game-room-name" class="font-bold text-slate-200">All India Arena</span>
-                        <span class="text-amber-400 font-semibold" id="game-pool-tag">🪙 100 Pool</span>
+                <div class="w-full bg-slate-800/90 border border-slate-700/80 rounded-2xl p-2 px-2.5 sm:px-4 flex flex-wrap items-center justify-between gap-1.5 shadow-lg text-xs">
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <span class="w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                        <span id="game-room-name" class="font-bold text-slate-200 truncate max-w-[120px] sm:max-w-none">All India Arena</span>
+                        <span class="text-amber-400 font-semibold whitespace-nowrap" id="game-pool-tag">🪙 100 Pool</span>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-1.5 sm:gap-2">
                         <!-- Voice Chat Button -->
-                        <button onclick="app.toggleVoiceChat()" id="game-voice-btn" class="flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 border border-slate-600 px-3 py-1 rounded-full text-slate-200 font-bold transition">
+                        <button onclick="app.toggleVoiceChat()" id="game-voice-btn" class="flex items-center gap-1 bg-slate-700 hover:bg-slate-600 border border-slate-600 px-2.5 sm:px-3 py-1 rounded-full text-slate-200 font-bold transition">
                             <span id="voice-btn-icon">🎙️</span>
-                            <span id="voice-status-text" class="text-[11px]">Voice (3 Free)</span>
+                            <span id="voice-status-text" class="text-[10px] sm:text-[11px]">Voice (3 Free)</span>
                         </button>
                         <!-- Mic Mute Button (visible when in voice room) -->
-                        <button onclick="app.toggleVoiceMute()" id="game-mic-btn" class="hidden items-center gap-1 bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 rounded-full text-white font-bold text-[11px] transition">
+                        <button onclick="app.toggleVoiceMute()" id="game-mic-btn" class="hidden items-center gap-1 bg-emerald-600 hover:bg-emerald-500 px-2 sm:px-2.5 py-1 rounded-full text-white font-bold text-[10px] sm:text-[11px] transition">
                             <span id="mic-btn-text">Mic ON</span>
                         </button>
                         <!-- Exit Match Button -->
-                        <button onclick="app.exitGame()" class="bg-rose-600/25 hover:bg-rose-600/50 border border-rose-500/40 text-rose-200 font-bold text-[11px] px-2.5 py-1 rounded-full transition" title="Exit Match (forfeits entry coins)">
+                        <button onclick="app.exitGame()" class="bg-rose-600/25 hover:bg-rose-600/50 border border-rose-500/40 text-rose-200 font-bold text-[10px] sm:text-[11px] px-2 sm:px-2.5 py-1 rounded-full transition" title="Exit Match (forfeits entry coins)">
                             🚪 Exit
                         </button>
                     </div>
@@ -321,34 +323,34 @@
                 </div>
 
                 <!-- BOTTOM DICE ROLLER & CONTROLS -->
-                <div class="w-full bg-slate-800/95 border-2 border-slate-700 rounded-3xl p-3 sm:p-4 flex items-center justify-between shadow-2xl backdrop-blur">
+                <div class="w-full bg-slate-800/95 border-2 border-slate-700 rounded-3xl p-2.5 sm:p-4 flex items-center justify-between gap-2 shadow-2xl backdrop-blur">
                     <!-- Large High-Visibility Dice -->
-                    <div class="flex items-center gap-4">
-                        <div id="dice-container" onclick="app.rollDice()" class="relative cursor-pointer transition transform active:scale-90">
+                    <div class="flex items-center gap-2.5 sm:gap-4 min-w-0 flex-1">
+                        <div id="dice-container" onclick="app.rollDice()" class="relative cursor-pointer transition transform active:scale-90 shrink-0">
                             <!-- 3D Large Casino Dice Box -->
-                            <div id="dice-box" class="w-20 h-20 sm:w-24 sm:h-24 bg-white rounded-3xl border-4 border-slate-950 shadow-2xl flex items-center justify-center select-none overflow-hidden transition-transform duration-200">
+                            <div id="dice-box" class="w-14 h-14 sm:w-24 sm:h-24 bg-white rounded-2xl sm:rounded-3xl border-[3px] sm:border-4 border-slate-950 shadow-2xl flex items-center justify-center select-none overflow-hidden transition-transform duration-200">
                                 <!-- Populated with dynamic large dots -->
-                                <div class="text-3xl text-slate-400 font-black">🎲</div>
+                                <div class="text-2xl sm:text-3xl text-slate-400 font-black">🎲</div>
                             </div>
                         </div>
-                        <div>
-                            <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider">Current Turn</div>
-                            <div id="current-turn-player" class="font-black text-sm sm:text-base text-amber-400 flex items-center gap-1.5">
+                        <div class="min-w-0">
+                            <div class="text-[10px] sm:text-[11px] text-slate-400 font-bold uppercase tracking-wider">Current Turn</div>
+                            <div id="current-turn-player" class="font-black text-xs sm:text-base text-amber-400 flex items-center gap-1.5 truncate">
                                 Waiting...
                             </div>
-                            <div class="mt-1 flex items-center gap-1.5 flex-wrap">
-                                <div id="dice-result-badge" class="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-700 text-amber-300 text-xs font-black px-2.5 py-0.5 rounded-full">
+                            <div class="mt-1 flex items-center gap-1 sm:gap-1.5 flex-wrap">
+                                <div id="dice-result-badge" class="inline-flex items-center gap-1 bg-slate-900 border border-slate-700 text-amber-300 text-[10px] sm:text-xs font-black px-2 sm:px-2.5 py-0.5 rounded-full">
                                     <span>Dice:</span>
-                                    <span id="dice-result-num" class="text-sm font-black text-white">-</span>
+                                    <span id="dice-result-num" class="text-xs sm:text-sm font-black text-white">-</span>
                                 </div>
-                                <div id="turn-timer-pill" class="inline-flex items-center gap-1.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-black px-2.5 py-0.5 rounded-full font-mono">
+                                <div id="turn-timer-pill" class="inline-flex items-center gap-1 sm:gap-1.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] sm:text-xs font-black px-2 sm:px-2.5 py-0.5 rounded-full font-mono">
                                     <span>⏱️</span>
                                     <span id="turn-timer-text">60s</span>
-                                    <span id="turn-chances-wrap" class="inline-flex items-center gap-1 pl-1.5 ml-0.5 border-l border-current/30 text-[10px]" title="Chances left before removal (3 timeouts = kicked)">
+                                    <span id="turn-chances-wrap" class="inline-flex items-center gap-1 pl-1 sm:pl-1.5 ml-0.5 border-l border-current/30 text-[9px] sm:text-[10px]" title="Chances left before removal (3 timeouts = kicked)">
                                         <span id="turn-chances-dots" class="inline-flex items-center gap-0.5">
-                                            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-                                            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-                                            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 inline-block"></span>
+                                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 inline-block"></span>
+                                            <span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 inline-block"></span>
                                         </span>
                                         <span id="turn-chances-count">3/3</span>
                                     </span>
@@ -358,11 +360,11 @@
                     </div>
 
                     <!-- Roll Action Button -->
-                    <div class="flex items-center gap-2">
-                        <button id="roll-action-btn" onclick="app.rollDice()" class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:scale-105 active:scale-95 text-slate-950 font-black text-sm px-6 py-4 rounded-2xl shadow-xl shadow-orange-500/30 transition-transform">
+                    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <button id="roll-action-btn" onclick="app.rollDice()" class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:scale-105 active:scale-95 text-slate-950 font-black text-xs sm:text-sm px-3.5 sm:px-6 py-3 sm:py-4 rounded-xl sm:rounded-2xl shadow-xl shadow-orange-500/30 transition-transform">
                             ROLL DICE 🎲
                         </button>
-                        <button onclick="app.toggleChatDrawer()" class="lg:hidden w-12 h-12 bg-slate-700 hover:bg-slate-600 rounded-2xl flex items-center justify-center text-xl text-slate-200 transition" title="Toggle Match Chat">
+                        <button onclick="app.toggleChatDrawer()" class="lg:hidden w-10 h-10 sm:w-12 sm:h-12 bg-slate-700 hover:bg-slate-600 rounded-xl sm:rounded-2xl flex items-center justify-center text-lg sm:text-xl text-slate-200 transition" title="Toggle Match Chat">
                             💬
                         </button>
                     </div>
@@ -882,9 +884,9 @@
     <div id="remote-audio-container" class="hidden"></div>
 
     <!-- Scripts -->
-    <script src="/js/audio.js?v=13"></script>
-    <script src="/js/voice.js?v=13"></script>
-    <script src="/js/board.js?v=13"></script>
-    <script src="/js/app.js?v=13"></script>
+    <script src="/js/audio.js?v=14"></script>
+    <script src="/js/voice.js?v=14"></script>
+    <script src="/js/board.js?v=14"></script>
+    <script src="/js/app.js?v=14"></script>
 </body>
 </html>

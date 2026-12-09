@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ludo-india-v1';
+const CACHE_NAME = 'ludo-india-v2';
 const PRECACHE_URLS = [
     '/css/style.css',
     '/manifest.json',
