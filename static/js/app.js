@@ -55,6 +55,10 @@ class DesiLudoApp {
         this.rewardsState = null;
         this.wheelRotation = 0;
         this.isSpinning = false;
+        this.deferredInstallPrompt = null;
+        const urlParams = new URLSearchParams(window.location.search);
+        const rawRoom = (urlParams.get('room') || '').trim().toUpperCase();
+        this.pendingJoinRoomCode = /^[A-Z0-9]{4,8}$/.test(rawRoom) ? rawRoom : null;
 
         this.init();
     }
@@ -62,6 +66,7 @@ class DesiLudoApp {
     init() {
         this.updateProfileUI();
         this.loadAuthConfig();
+        this.initPwaSupport();
         this.voiceManager = new VoiceManager(
             (targetId, signal) => this.sendSocket({ type: 'VOICE_SIGNAL', targetId, signal }),
             (speaking) => this.sendSocket({ type: 'VOICE_SPEAKING', speaking }),
@@ -123,10 +128,19 @@ class DesiLudoApp {
             case 'CONNECTED':
                 this.user.id = data.playerId;
                 this.serverVersion = data.serverVersion || 1;
+                if (this.pendingJoinRoomCode && !this.user.isLoggedIn) {
+                    this.showGlobalToast(`🔐 Sign in to join Private Room ${this.pendingJoinRoomCode}!`);
+                    this.openAuthModal(false);
+                }
                 break;
 
             case 'PROFILE_SYNC':
                 this.applyProfileSync(data.profile);
+                this.tryPendingRoomJoin();
+                break;
+
+            case 'LEADERBOARD_DATA':
+                this.renderLeaderboard(data);
                 break;
 
             case 'LOBBY_UPDATE':
@@ -307,6 +321,12 @@ class DesiLudoApp {
         if (profile.rewards) {
             this.rewardsState = profile.rewards;
         }
+        if (profile.stats) {
+            this.user.stats = profile.stats;
+        }
+        if (profile.rankTier) {
+            this.user.rankTier = profile.rankTier;
+        }
         this.updateProfileUI();
         this.updateVoiceUI();
         this.updateFriendQuotaUI();
@@ -355,6 +375,21 @@ class DesiLudoApp {
             document.getElementById('profile-modal-coins').innerText = `${this.user.coins.toLocaleString()} 🪙`;
             document.getElementById('profile-modal-voice').innerText = `${this.user.freeVoiceChats}`;
             document.getElementById('profile-modal-text').innerText = `${this.user.freeTextChats}`;
+
+            const tier = this.user.rankTier || { icon: '🥉', label: 'Bronze' };
+            const tierEl = document.getElementById('profile-modal-tier');
+            if (tierEl) tierEl.innerText = `${tier.icon} ${tier.label}`;
+
+            const stats = this.user.stats || { matches: 0, wins: 0, winRate: 0, captures: 0, bestStreak: 0 };
+            const matchesEl = document.getElementById('profile-stat-matches');
+            const winsEl = document.getElementById('profile-stat-wins');
+            const capturesEl = document.getElementById('profile-stat-captures');
+            const streakEl = document.getElementById('profile-stat-streak');
+            if (matchesEl) matchesEl.innerText = `${stats.matches || 0}`;
+            if (winsEl) winsEl.innerText = `${stats.wins || 0} (${stats.winRate || 0}%)`;
+            if (capturesEl) capturesEl.innerText = `${stats.captures || 0}`;
+            if (streakEl) streakEl.innerText = `${stats.bestStreak || 0}`;
+
             this.openModal('modal-profile');
         }
     }
@@ -1638,6 +1673,169 @@ class DesiLudoApp {
             navigator.clipboard.writeText(code).catch(() => {});
         }
         this.showGlobalToast(`📋 Room Code ${code} copied!`);
+    }
+
+    getPrivateRoomShareUrl(code) {
+        return `${window.location.origin}/?room=${encodeURIComponent(code)}`;
+    }
+
+    copyRoomLink() {
+        const code = document.getElementById('lobby-room-code-text')?.innerText?.trim();
+        if (!code) return;
+        const shareUrl = this.getPrivateRoomShareUrl(code);
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(shareUrl).catch(() => {});
+        }
+        this.showGlobalToast(`🔗 Join link copied for Room ${code}!`);
+    }
+
+    shareRoomWhatsApp() {
+        const code = document.getElementById('lobby-room-code-text')?.innerText?.trim();
+        if (!code) return;
+        const shareUrl = this.getPrivateRoomShareUrl(code);
+        const pool = this.currentLobby?.pool || 100;
+        const msg = `🎲 Join my Ludo India match!\nRoom Code: ${code}\nCoin Pool: ${pool} 🪙\nTap to join directly: ${shareUrl}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+    }
+
+    tryPendingRoomJoin() {
+        if (!this.pendingJoinRoomCode || !this.user.isLoggedIn) return;
+        if (this.currentGameState || this.currentLobby) {
+            this.pendingJoinRoomCode = null;
+            return;
+        }
+        const code = this.pendingJoinRoomCode;
+        this.pendingJoinRoomCode = null;
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', window.location.pathname);
+        }
+        if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+            this.sendSocket({ type: 'JOIN_PRIVATE_ROOM', roomCode: code });
+            this.showGlobalToast(`🎯 Joining Private Room ${code}...`);
+        }
+    }
+
+    initPwaSupport() {
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            this.deferredInstallPrompt = e;
+            const btn = document.getElementById('install-pwa-btn');
+            if (btn) {
+                btn.classList.remove('hidden');
+                btn.classList.add('flex');
+            }
+        });
+        window.addEventListener('appinstalled', () => {
+            this.deferredInstallPrompt = null;
+            const btn = document.getElementById('install-pwa-btn');
+            if (btn) {
+                btn.classList.add('hidden');
+                btn.classList.remove('flex');
+            }
+            this.showGlobalToast('📲 Ludo India App installed!');
+        });
+    }
+
+    async installPwaApp() {
+        if (!this.deferredInstallPrompt) return;
+        this.deferredInstallPrompt.prompt();
+        const choice = await this.deferredInstallPrompt.userChoice;
+        if (choice?.outcome === 'accepted') {
+            this.deferredInstallPrompt = null;
+        }
+    }
+
+    _escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    async openLeaderboardModal() {
+        this.openModal('modal-leaderboard');
+        const listEl = document.getElementById('leaderboard-list');
+        if (listEl) {
+            listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">Loading rankings...</div>';
+        }
+        try {
+            const q = this.user.accountId ? `?accountId=${encodeURIComponent(this.user.accountId)}` : '';
+            const resp = await fetch(`/api/leaderboard${q}`);
+            if (resp.ok) {
+                const data = await resp.json();
+                this.renderLeaderboard(data);
+                return;
+            }
+        } catch (e) {}
+        this.sendSocket({ type: 'GET_LEADERBOARD' });
+    }
+
+    renderLeaderboard(data) {
+        const listEl = document.getElementById('leaderboard-list');
+        const myRankEl = document.getElementById('leaderboard-my-rank');
+        if (!listEl) return;
+
+        const rows = data?.leaderboard || [];
+        const myRank = data?.myRank || null;
+
+        if (myRankEl) {
+            if (myRank) {
+                myRankEl.classList.remove('hidden');
+                myRankEl.innerHTML = `
+                    <div class="flex items-center justify-between text-xs">
+                        <div>
+                            <div class="text-[10px] text-indigo-300 font-bold uppercase">Your All-India Rank</div>
+                            <div class="font-black text-white mt-0.5">#${myRank.position} • ${this._escapeHtml(myRank.name)} (${myRank.tier?.icon || '🥉'} ${this._escapeHtml(myRank.tier?.label || 'Bronze')})</div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-black text-emerald-400">${myRank.wins} Wins (${myRank.winRate}%)</div>
+                            <div class="text-[10px] text-amber-300">🪙 ${Number(myRank.coins || 0).toLocaleString()}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                myRankEl.classList.add('hidden');
+            }
+        }
+
+        if (!rows.length) {
+            listEl.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">No ranked players yet. Play a multiplayer match to claim #1!</div>';
+            return;
+        }
+
+        const medals = { 1: '👑', 2: '🥈', 3: '🥉' };
+        listEl.innerHTML = rows.map((r) => {
+            const isMe = this.user.accountId && r.accountId === this.user.accountId;
+            const rankBadge = medals[r.position] || `#${r.position}`;
+            const rowStyle = r.position === 1
+                ? 'bg-amber-500/15 border-amber-400/50'
+                : (isMe ? 'bg-indigo-500/15 border-indigo-400/50' : 'bg-slate-900/70 border-slate-700');
+
+            return `
+                <div class="border ${rowStyle} rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 overflow-hidden">
+                        <span class="w-7 text-center font-black text-sm shrink-0">${rankBadge}</span>
+                        <div class="truncate">
+                            <div class="text-xs font-bold text-white truncate">
+                                ${this._escapeHtml(r.name)} ${isMe ? '<span class="text-emerald-400">(You)</span>' : ''}
+                            </div>
+                            <div class="text-[10px] text-slate-400 truncate">
+                                ${r.tier?.icon || '🥉'} ${this._escapeHtml(r.tier?.label || 'Bronze')} • ${this._escapeHtml(r.state || 'All India')} • ⚔️ ${r.captures}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-xs font-black text-emerald-400">${r.wins}W / ${r.matches}M</div>
+                        <div class="text-[10px] text-amber-300 font-bold">🪙 ${Number(r.coins || 0).toLocaleString()}</div>
+                    </div>
+                </div>
+            `;
+        }).join('');
     }
 
     inviteFriendToGame(friendAccountId) {

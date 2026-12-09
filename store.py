@@ -48,6 +48,30 @@ def _hash_otp(email: str, otp_code: str, salt: str) -> str:
     return hmac.new(salt.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 
 
+def _default_stats() -> Dict[str, int]:
+    return {
+        "matches": 0,
+        "wins": 0,
+        "podiums": 0,
+        "captures": 0,
+        "winStreak": 0,
+        "bestStreak": 0,
+        "coinsWon": 0,
+    }
+
+
+def compute_rank_tier(wins: int, coins: int = 0) -> Dict[str, str]:
+    if wins >= 50:
+        return {"label": "Grandmaster", "icon": "👑"}
+    if wins >= 25:
+        return {"label": "Diamond", "icon": "💎"}
+    if wins >= 10:
+        return {"label": "Gold", "icon": "🥇"}
+    if wins >= 3 or coins >= 5000:
+        return {"label": "Silver", "icon": "🥈"}
+    return {"label": "Bronze", "icon": "🥉"}
+
+
 class DataStore:
     def __init__(self, path: Optional[str] = None, database_url: Optional[str] = None):
         self._lock = threading.RLock()
@@ -130,11 +154,17 @@ class DataStore:
                         friends_json TEXT NOT NULL,
                         incoming_requests_json TEXT NOT NULL,
                         outgoing_requests_json TEXT NOT NULL,
+                        stats_json TEXT NOT NULL DEFAULT '{}',
                         created_at INTEGER NOT NULL,
                         updated_at INTEGER NOT NULL
                     )
                     """
                 )
+                try:
+                    cur.execute("ALTER TABLE users ADD COLUMN stats_json TEXT NOT NULL DEFAULT '{}'")
+                except Exception:
+                    conn.rollback()
+                    cur = conn.cursor()
                 cur.execute(
                     """
                     CREATE TABLE IF NOT EXISTS messages (
@@ -195,9 +225,15 @@ class DataStore:
             friends_json,
             inc_json,
             out_json,
+            stats_json,
             created_at,
             updated_at,
         ) = row
+        raw_stats = json.loads(stats_json) if stats_json else {}
+        stats = _default_stats()
+        if isinstance(raw_stats, dict):
+            for k in stats:
+                stats[k] = int(raw_stats.get(k, 0) or 0)
         return {
             "accountId": account_id,
             "name": name,
@@ -213,6 +249,7 @@ class DataStore:
             "friends": json.loads(friends_json) if friends_json else [],
             "incomingRequests": json.loads(inc_json) if inc_json else [],
             "outgoingRequests": json.loads(out_json) if out_json else [],
+            "stats": stats,
             "createdAt": int(created_at or 0),
             "updatedAt": int(updated_at or 0),
         }
@@ -230,7 +267,7 @@ class DataStore:
                            coins, free_voice_left, free_text_left,
                            daily_quota_json, daily_bonus_json, last_spin_date,
                            friends_json, incoming_requests_json, outgoing_requests_json,
-                           created_at, updated_at
+                           COALESCE(stats_json, '{}'), created_at, updated_at
                     FROM users
                     """
                 )
@@ -285,6 +322,7 @@ class DataStore:
                         u.setdefault("friends", [])
                         u.setdefault("incomingRequests", [])
                         u.setdefault("outgoingRequests", [])
+                        u.setdefault("stats", _default_stats())
                         u.setdefault("createdAt", now)
                         u.setdefault("updatedAt", now)
                         self.users[acc_id] = u
@@ -312,8 +350,8 @@ class DataStore:
                                 coins, free_voice_left, free_text_left,
                                 daily_quota_json, daily_bonus_json, last_spin_date,
                                 friends_json, incoming_requests_json, outgoing_requests_json,
-                                created_at, updated_at
-                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                stats_json, created_at, updated_at
+                            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                             ON CONFLICT(account_id) DO UPDATE SET
                                 name = excluded.name,
                                 state = excluded.state,
@@ -328,6 +366,7 @@ class DataStore:
                                 friends_json = excluded.friends_json,
                                 incoming_requests_json = excluded.incoming_requests_json,
                                 outgoing_requests_json = excluded.outgoing_requests_json,
+                                stats_json = excluded.stats_json,
                                 updated_at = excluded.updated_at
                             """
                         ),
@@ -346,6 +385,7 @@ class DataStore:
                             json.dumps(u.get("friends", [])),
                             json.dumps(u.get("incomingRequests", [])),
                             json.dumps(u.get("outgoingRequests", [])),
+                            json.dumps(u.get("stats", _default_stats())),
                             created_at,
                             now,
                         ),
@@ -449,6 +489,7 @@ class DataStore:
                     "dailyQuota": {"date": _today_str(), "textsSent": 0, "voicesSent": 0},
                     "dailyBonus": {"lastClaimDate": None, "streakDay": 0},
                     "lastSpinDate": None,
+                    "stats": _default_stats(),
                     "createdAt": now,
                     "updatedAt": now,
                 }
@@ -480,6 +521,11 @@ class DataStore:
             return None
         dq = u["dailyQuota"]
         rewards = self.get_rewards_status(account_id)
+        stats = dict(_default_stats(), **(u.get("stats") or {}))
+        matches = int(stats["matches"])
+        wins = int(stats["wins"])
+        stats["winRate"] = round((wins / matches) * 100) if matches > 0 else 0
+        tier = compute_rank_tier(wins, int(u["coins"]))
         return {
             "accountId": u["accountId"],
             "name": u["name"],
@@ -496,6 +542,81 @@ class DataStore:
             "canClaimDaily": rewards["canClaimDaily"],
             "canSpin": rewards["canSpin"],
             "rewards": rewards,
+            "stats": stats,
+            "rankTier": tier,
+        }
+
+    # ---------------- GLOBAL LEADERBOARD & STATS ---------------- #
+
+    def record_match_result(
+        self,
+        account_id: str,
+        rank: int,
+        coins_earned: int = 0,
+        captures: int = 0,
+    ) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            u = self.get_user(account_id)
+            if not u:
+                return None
+            stats = u.setdefault("stats", _default_stats())
+            stats["matches"] = int(stats.get("matches", 0)) + 1
+            stats["captures"] = int(stats.get("captures", 0)) + max(0, int(captures))
+            stats["coinsWon"] = int(stats.get("coinsWon", 0)) + max(0, int(coins_earned))
+            if rank == 1:
+                stats["wins"] = int(stats.get("wins", 0)) + 1
+                stats["podiums"] = int(stats.get("podiums", 0)) + 1
+                stats["winStreak"] = int(stats.get("winStreak", 0)) + 1
+                if stats["winStreak"] > int(stats.get("bestStreak", 0)):
+                    stats["bestStreak"] = stats["winStreak"]
+            else:
+                if rank in (2, 3):
+                    stats["podiums"] = int(stats.get("podiums", 0)) + 1
+                stats["winStreak"] = 0
+            self.save()
+            return self.get_profile_summary(account_id)
+
+    def get_global_leaderboard(
+        self,
+        limit: int = 20,
+        current_account_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        entries = []
+        for acc_id, u in self.users.items():
+            stats = u.get("stats") or _default_stats()
+            wins = int(stats.get("wins", 0))
+            matches = int(stats.get("matches", 0))
+            captures = int(stats.get("captures", 0))
+            best_streak = int(stats.get("bestStreak", 0))
+            coins = int(u.get("coins", 0))
+            win_rate = round((wins / matches) * 100) if matches > 0 else 0
+            entries.append({
+                "accountId": acc_id,
+                "name": u["name"],
+                "state": u.get("state", "All India"),
+                "coins": coins,
+                "wins": wins,
+                "matches": matches,
+                "winRate": win_rate,
+                "captures": captures,
+                "bestStreak": best_streak,
+                "tier": compute_rank_tier(wins, coins),
+            })
+
+        entries.sort(
+            key=lambda e: (-e["wins"], -e["coins"], -e["captures"], -e["bestStreak"], e["name"].lower())
+        )
+
+        my_rank = None
+        for idx, entry in enumerate(entries, start=1):
+            entry["position"] = idx
+            if current_account_id and entry["accountId"] == current_account_id:
+                my_rank = entry
+
+        return {
+            "leaderboard": entries[:limit],
+            "myRank": my_rank,
+            "totalPlayers": len(entries),
         }
 
     # ---------------- EMAIL OTP CHALLENGES ---------------- #

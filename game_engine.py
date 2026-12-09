@@ -75,6 +75,7 @@ class Player:
         self.missed_turns = 0
         self.is_eliminated = False
         self.is_disconnected = False
+        self.captures_count = 0
 
     @property
     def finished_tokens_count(self) -> int:
@@ -96,6 +97,7 @@ class Player:
             "missedTurns": self.missed_turns,
             "isEliminated": self.is_eliminated,
             "isDisconnected": self.is_disconnected,
+            "capturesCount": self.captures_count,
             "finishedCount": self.finished_tokens_count
         }
 
@@ -296,6 +298,7 @@ class LudoGame:
                                 if opp_token.is_on_track and opp_token.get_track_index() == my_track_pos:
                                     # Captured! Send back to base
                                     opp_token.step = -1
+                                    self.current_player.captures_count += 1
                                     captured_tokens.append({
                                         "player": opp.name,
                                         "color": opp.color_name,

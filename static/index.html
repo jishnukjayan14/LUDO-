@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>Ludo India - Online Multiplayer</title>
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" href="/icons/icon-192.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="/css/style.css">
@@ -41,6 +47,18 @@
                     <span>🎁</span>
                     <span class="hidden md:inline">Rewards</span>
                     <span id="rewards-badge" class="hidden absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 animate-ping"></span>
+                </button>
+
+                <!-- All-India Leaderboard Button -->
+                <button onclick="app.openLeaderboardModal()" class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 rounded-full py-1.5 px-2.5 text-xs font-bold text-emerald-300 transition" title="All-India Global Leaderboard">
+                    <span>🏆</span>
+                    <span class="hidden md:inline">Ranks</span>
+                </button>
+
+                <!-- Install PWA App Button (shown when installable on mobile/desktop) -->
+                <button id="install-pwa-btn" onclick="app.installPwaApp()" class="hidden items-center gap-1 bg-indigo-600 hover:bg-indigo-500 rounded-full py-1.5 px-2.5 text-xs font-bold text-white transition shadow" title="Install Ludo India App">
+                    <span>📲</span>
+                    <span class="hidden sm:inline">Install</span>
                 </button>
 
                 <!-- Friends Button -->
@@ -165,6 +183,20 @@
                 <span class="bg-amber-500 text-slate-950 font-black text-[11px] px-3 py-1.5 rounded-xl shrink-0 shadow">CLAIM 🎁</span>
             </div>
 
+            <!-- Card 5: All-India Leaderboard -->
+            <div onclick="app.openLeaderboardModal()" class="w-full group bg-gradient-to-r from-emerald-950/60 via-slate-800/90 to-teal-950/60 hover:from-emerald-900/60 hover:to-teal-900/60 border border-emerald-500/40 hover:border-emerald-400 rounded-3xl p-4 cursor-pointer shadow-xl transition-all duration-200 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition-transform">
+                        🏆
+                    </div>
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-white group-hover:text-emerald-300 transition-colors">All-India Global Leaderboard</h3>
+                        <p class="text-[11px] text-slate-300">See Top 20 Champions, Win Rates, Captures & your Rank Tier!</p>
+                    </div>
+                </div>
+                <span class="bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 font-black text-[11px] px-3 py-1.5 rounded-xl shrink-0">TOP 20 →</span>
+            </div>
+
             <!-- Features Highlights -->
             <div class="w-full bg-slate-800/40 border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-around gap-3 text-xs text-slate-400">
                 <div class="flex items-center gap-2">
@@ -204,14 +236,22 @@
                 </div>
 
                 <!-- Private Room Code Banner -->
-                <div id="lobby-private-code-banner" class="hidden mt-3 bg-indigo-950/70 border border-indigo-400/40 rounded-2xl p-3 flex items-center justify-between gap-3">
+                <div id="lobby-private-code-banner" class="hidden mt-3 bg-indigo-950/70 border border-indigo-400/40 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2.5">
                     <div>
                         <div class="text-[10px] text-indigo-300 uppercase tracking-wider font-bold">Private Room Code</div>
                         <div id="lobby-room-code-text" class="text-2xl font-black text-amber-300 tracking-widest font-mono">000000</div>
                     </div>
-                    <button onclick="app.copyRoomCode()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">
-                        📋 Copy Code
-                    </button>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button onclick="app.copyRoomCode()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition">
+                            📋 Code
+                        </button>
+                        <button onclick="app.copyRoomLink()" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-bold px-3 py-2 rounded-xl transition">
+                            🔗 Link
+                        </button>
+                        <button onclick="app.shareRoomWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition shadow">
+                            📲 WhatsApp
+                        </button>
+                    </div>
                 </div>
 
                 <!-- 4 Player Slots -->
@@ -673,7 +713,32 @@
             <button onclick="app.closeModal('modal-profile')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
             <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-rose-500 to-amber-500 flex items-center justify-center text-3xl mx-auto mb-3 shadow-lg">👤</div>
             <h3 id="profile-modal-name" class="text-xl font-black text-white">Player</h3>
-            <p id="profile-modal-id" class="text-[11px] text-slate-400 mb-4"></p>
+            <p id="profile-modal-id" class="text-[11px] text-slate-400 mb-2"></p>
+            <div class="mb-3">
+                <span id="profile-modal-tier" class="inline-flex items-center gap-1 bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black px-3 py-1 rounded-full">
+                    🥉 Bronze
+                </span>
+            </div>
+
+            <!-- Career Stats Grid -->
+            <div class="grid grid-cols-4 gap-1.5 mb-3">
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2">
+                    <div id="profile-stat-matches" class="text-sm font-black text-white">0</div>
+                    <div class="text-[9px] text-slate-400 uppercase font-bold">Matches</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2">
+                    <div id="profile-stat-wins" class="text-sm font-black text-emerald-400">0 (0%)</div>
+                    <div class="text-[9px] text-slate-400 uppercase font-bold">Wins</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2">
+                    <div id="profile-stat-captures" class="text-sm font-black text-rose-400">0</div>
+                    <div class="text-[9px] text-slate-400 uppercase font-bold">Captures</div>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-2">
+                    <div id="profile-stat-streak" class="text-sm font-black text-amber-300">0</div>
+                    <div class="text-[9px] text-slate-400 uppercase font-bold">Best Streak</div>
+                </div>
+            </div>
 
             <div class="bg-slate-900/80 border border-slate-700 rounded-2xl p-3 text-left text-xs flex flex-col gap-1.5 mb-4">
                 <div class="flex justify-between"><span class="text-slate-400">Region:</span><span id="profile-modal-state" class="font-bold text-emerald-300">All India</span></div>
@@ -788,13 +853,28 @@
         </div>
     </div>
 
+    <!-- MODAL 10: ALL-INDIA GLOBAL LEADERBOARD -->
+    <div id="modal-leaderboard" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-800 border border-emerald-500/40 rounded-3xl max-w-md w-full p-5 shadow-2xl relative flex flex-col max-h-[88vh]">
+            <button onclick="app.closeModal('modal-leaderboard')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
+            <div class="text-center mb-3">
+                <h3 class="text-xl font-black text-emerald-300">🏆 All-India Leaderboard</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">Ranked by Multiplayer Wins, Coins & Captures</p>
+            </div>
+            <div id="leaderboard-my-rank" class="mb-3 hidden bg-indigo-950/70 border border-indigo-400/50 rounded-2xl p-3"></div>
+            <div id="leaderboard-list" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1">
+                <div class="text-xs text-slate-400 text-center py-6">Loading rankings...</div>
+            </div>
+        </div>
+    </div>
+
     <!-- Hidden container for remote WebRTC peer audio streams -->
     <div id="remote-audio-container" class="hidden"></div>
 
     <!-- Scripts -->
-    <script src="/js/audio.js?v=11"></script>
-    <script src="/js/voice.js?v=11"></script>
-    <script src="/js/board.js?v=11"></script>
-    <script src="/js/app.js?v=11"></script>
+    <script src="/js/audio.js?v=12"></script>
+    <script src="/js/voice.js?v=12"></script>
+    <script src="/js/board.js?v=12"></script>
+    <script src="/js/app.js?v=12"></script>
 </body>
 </html>

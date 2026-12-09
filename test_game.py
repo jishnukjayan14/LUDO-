@@ -776,6 +776,72 @@ class TestSocialVoiceStore(unittest.TestCase):
 
         asyncio.run(run_http_flow())
 
+    def test_player_stats_rank_tiers_and_global_leaderboard(self):
+        self.store.upsert_user("acc_top", "TopChamp", "Kerala")
+        for _ in range(3):
+            self.store.record_match_result("acc_top", rank=1, coins_earned=200, captures=2)
+        self.store.record_match_result("acc_top", rank=2, coins_earned=0, captures=1)
+        self.store.record_match_result("acc_a", rank=1, coins_earned=200, captures=1)
+
+        prof_top = self.store.get_profile_summary("acc_top")
+        self.assertEqual(prof_top["stats"]["matches"], 4)
+        self.assertEqual(prof_top["stats"]["wins"], 3)
+        self.assertEqual(prof_top["stats"]["winRate"], 75)
+        self.assertEqual(prof_top["stats"]["captures"], 7)
+        self.assertEqual(prof_top["stats"]["bestStreak"], 3)
+        self.assertEqual(prof_top["stats"]["winStreak"], 0)
+        self.assertEqual(prof_top["rankTier"]["label"], "Silver")
+
+        lb = self.store.get_global_leaderboard(limit=20, current_account_id="acc_a")
+        self.assertEqual(lb["leaderboard"][0]["accountId"], "acc_top")
+        self.assertEqual(lb["leaderboard"][0]["position"], 1)
+        self.assertIsNotNone(lb["myRank"])
+        self.assertEqual(lb["myRank"]["accountId"], "acc_a")
+
+        # Verify HTTP GET /api/leaderboard & WS GET_LEADERBOARD
+        status_box, res_box = [200], [None]
+        h = object.__new__(server.LeaderboardHandler)
+        h.get_argument = lambda name, default="": "acc_a" if name == "accountId" else default
+        h.set_status = lambda code: status_box.__setitem__(0, code)
+        h.set_header = lambda k, v: None
+        h.finish = lambda raw: res_box.__setitem__(0, json.loads(raw))
+
+        ws_msgs = []
+        sock = object.__new__(server.LudoSocketHandler)
+        sock.player_id, sock.account_id, sock.player_name, sock.state_region = "s_lb", "acc_a", "Aarav", "All India"
+        sock.current_room_key, sock.current_game_id, sock.voice_active = None, None, False
+        sock.write_message = lambda m: ws_msgs.append(json.loads(m))
+
+        with patch.object(server, "store", self.store):
+            h.get()
+            self.assertEqual(status_box[0], 200)
+            self.assertTrue(res_box[0]["ok"])
+            self.assertEqual(res_box[0]["leaderboard"][0]["accountId"], "acc_top")
+
+            sock.on_message(json.dumps({"type": "GET_LEADERBOARD"}))
+            self.assertEqual(ws_msgs[0]["type"], "LEADERBOARD_DATA")
+            self.assertEqual(ws_msgs[0]["myRank"]["accountId"], "acc_a")
+
+    def test_capture_tracking_and_match_settlement_stats(self):
+        game = LudoGame("stats_room", [
+            {"id": "p1", "name": "Aarav", "account_id": "acc_a", "state": "All India"},
+            {"id": "p2", "name": "Rahul", "account_id": "acc_b", "state": "Kerala"},
+        ], pool_amount=200)
+        game.players[0].captures_count = 3
+        game.eliminate_player("p2", reason="exited the match")
+        self.assertTrue(game.game_over)
+        self.assertEqual(game.players[0].rank, 1)
+
+        with patch.object(server, "store", self.store):
+            server.settle_finished_players(game)
+            prof_a = self.store.get_profile_summary("acc_a")
+            prof_b = self.store.get_profile_summary("acc_b")
+            self.assertEqual(prof_a["stats"]["wins"], 1)
+            self.assertEqual(prof_a["stats"]["matches"], 1)
+            self.assertEqual(prof_a["stats"]["captures"], 3)
+            self.assertEqual(prof_b["stats"]["wins"], 0)
+            self.assertEqual(prof_b["stats"]["matches"], 1)
+
 
 if __name__ == '__main__':
     unittest.main()

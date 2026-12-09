@@ -60,15 +60,34 @@ def settle_finished_players(game: LudoGame):
 
     if game.room_id.startswith("guest_game_"):
         return
+
+    synced_accounts: Set[str] = set()
     for p in game.players:
-        if not p.is_bot and p.coins_earned > 0 and not getattr(p, "_prize_paid", False):
+        if p.is_bot or not p.account_id:
+            continue
+        if p.coins_earned > 0 and not getattr(p, "_prize_paid", False):
             if p.rank > 0 and (p.has_won or game.game_over):
                 p._prize_paid = True
                 store.adjust_coins(p.account_id, p.coins_earned)
-                send_to_account(p.account_id, {
-                    "type": "PROFILE_SYNC",
-                    "profile": store.get_profile_summary(p.account_id)
-                })
+                synced_accounts.add(p.account_id)
+
+        if game.game_over and not getattr(p, "_stats_recorded", False):
+            p._stats_recorded = True
+            store.record_match_result(
+                p.account_id,
+                rank=p.rank,
+                coins_earned=p.coins_earned,
+                captures=p.captures_count,
+            )
+            synced_accounts.add(p.account_id)
+
+    for acc_id in synced_accounts:
+        prof = store.get_profile_summary(acc_id)
+        if prof:
+            send_to_account(acc_id, {
+                "type": "PROFILE_SYNC",
+                "profile": prof,
+            })
 
 
 def broadcast_game_state(game: LudoGame, roll_result=None, move_result=None, timeout_notice=None):
@@ -292,6 +311,12 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
         elif msg_type == "GET_REWARDS_STATUS":
             if self.account_id:
                 self.send_json({"type": "REWARDS_STATUS", "rewards": store.get_rewards_status(self.account_id)})
+
+        elif msg_type == "GET_LEADERBOARD":
+            self.send_json({
+                "type": "LEADERBOARD_DATA",
+                **store.get_global_leaderboard(20, self.account_id),
+            })
 
         elif msg_type == "CLAIM_DAILY_BONUS":
             if not self.account_id:
@@ -1212,6 +1237,15 @@ class SessionCheckHandler(BaseJsonHandler):
         self._write_json(200, {"ok": True, "profile": profile})
 
 
+class LeaderboardHandler(BaseJsonHandler):
+    def get(self):
+        acc_id = (self.get_argument("accountId", "") or "").strip() or None
+        self._write_json(200, {
+            "ok": True,
+            **store.get_global_leaderboard(20, acc_id),
+        })
+
+
 class HealthHandler(BaseJsonHandler):
     def get(self):
         self._write_json(200, {
@@ -1238,6 +1272,7 @@ def make_app():
     return tornado.web.Application([
         (r"/", MainHandler),
         (r"/health", HealthHandler),
+        (r"/api/leaderboard", LeaderboardHandler),
         (r"/api/auth/config", AuthConfigHandler),
         (r"/api/auth/google", GoogleAuthHandler),
         (r"/api/auth/email/request-otp", EmailRequestOtpHandler),
