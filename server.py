@@ -45,6 +45,43 @@ def online_account_ids() -> Set[str]:
     return {c.account_id for c in connected_clients.values() if getattr(c, "account_id", None)}
 
 
+def get_online_stats() -> Dict[str, int]:
+    seen_accounts: Set[str] = set()
+    guest_tabs = 0
+    playing_count = 0
+    waiting_lobbies = 0
+    for c in list(connected_clients.values()):
+        acc = getattr(c, "account_id", None)
+        if acc:
+            if acc in seen_accounts:
+                continue
+            seen_accounts.add(acc)
+        else:
+            guest_tabs += 1
+        if getattr(c, "current_game_id", None):
+            playing_count += 1
+    for lob in list(lobbies.values()):
+        if not lob.get("started") and len(lob.get("players", [])) > 0:
+            waiting_lobbies += 1
+    return {
+        "onlineCount": len(seen_accounts) + guest_tabs,
+        "playingCount": playing_count,
+        "waitingLobbies": waiting_lobbies,
+    }
+
+
+def broadcast_online_stats():
+    if not connected_clients:
+        return
+    payload = {"type": "ONLINE_STATS", **get_online_stats()}
+    for c in list(connected_clients.values()):
+        try:
+            if hasattr(c, "send_json"):
+                c.send_json(payload)
+        except Exception:
+            pass
+
+
 def send_to_account(account_id: str, payload: Dict[str, Any]):
     for c in list(connected_clients.values()):
         if getattr(c, "account_id", None) == account_id:
@@ -88,6 +125,9 @@ def settle_finished_players(game: LudoGame):
                 "type": "PROFILE_SYNC",
                 "profile": prof,
             })
+
+    if game.game_over:
+        broadcast_online_stats()
 
 
 def broadcast_game_state(game: LudoGame, roll_result=None, move_result=None, timeout_notice=None):
@@ -266,8 +306,10 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
         self.send_json({
             "type": "CONNECTED",
             "playerId": self.player_id,
-            "serverVersion": 4
+            "serverVersion": 4,
+            "onlineStats": get_online_stats(),
         })
+        broadcast_online_stats()
 
     def on_message(self, message):
         try:
@@ -304,9 +346,11 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
                 self.send_json({"type": "PROFILE_SYNC", "profile": profile})
                 self._send_friends_state()
                 self._try_reconnect_active_game(acc_id)
+                broadcast_online_stats()
 
         elif msg_type == "LOGOUT_ACCOUNT":
             self.account_id = None
+            broadcast_online_stats()
 
         elif msg_type == "GET_REWARDS_STATUS":
             if self.account_id:
@@ -664,16 +708,21 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
 
         # Remove lobby
         del lobbies[lobby["key"]]
+        broadcast_online_stats()
 
     def _leave_current_lobby(self):
+        changed = False
         if self.current_room_key and self.current_room_key in lobbies:
             lobby = lobbies[self.current_room_key]
             lobby["players"] = [p for p in lobby["players"] if p["id"] != self.player_id]
             if not lobby["players"]:
                 del lobbies[self.current_room_key]
+                changed = True
             else:
                 self._broadcast_lobby(lobby)
         self.current_room_key = None
+        if changed:
+            broadcast_online_stats()
 
     def _broadcast_lobby(self, lobby: Dict[str, Any]):
         remaining_time = max(0, int(lobby["duration_seconds"] - (time.time() - lobby["created_at"])))
@@ -688,13 +737,14 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
                 "remainingSeconds": remaining_time,
                 "allReady": len(lobby["players"]) >= 2 and all(p["isReady"] for p in lobby["players"]),
                 "isPrivate": lobby.get("is_private", False),
-                "roomCode": lobby.get("room_code")
+                "roomCode": lobby.get("room_code"),
             }
         }
         for p in lobby["players"]:
             client = connected_clients.get(p["id"])
             if client:
                 client.send_json(payload)
+        broadcast_online_stats()
 
     def _handle_roll_dice(self):
         if not self.current_game_id or self.current_game_id not in active_games:
@@ -1092,6 +1142,7 @@ class LudoSocketHandler(tornado.websocket.WebSocketHandler):
             del connected_clients[self.player_id]
         self._leave_current_lobby()
         self._disconnect_from_game()
+        broadcast_online_stats()
 
 
 class BaseJsonHandler(tornado.web.RequestHandler):
@@ -1252,6 +1303,7 @@ class HealthHandler(BaseJsonHandler):
             "ok": True,
             "db": store.backend_name,
             "activeGames": len(active_games),
+            **get_online_stats(),
         })
 
     def head(self):

@@ -95,7 +95,7 @@
                 <div class="absolute -right-6 -bottom-6 text-8xl opacity-10 select-none pointer-events-none">🎲</div>
                 <div class="inline-flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-bold mb-3">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span>100% Free Live Demo</span>
+                    <span class="live-online-stats-text">1 Online</span>
                 </div>
                 <h2 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
                     India's Premier Ludo Arena
@@ -500,7 +500,13 @@
     <div id="modal-state-select" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-800 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
             <button onclick="app.closeModal('modal-state-select')" class="absolute right-4 top-4 text-slate-400 hover:text-white text-lg">✕</button>
-            <h3 class="text-xl font-extrabold text-white mb-1">Select Room Lobby</h3>
+            <div class="flex items-center justify-between gap-2 mb-1 pr-6">
+                <h3 class="text-xl font-extrabold text-white">Select Room Lobby</h3>
+                <span class="inline-flex items-center gap-1 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="live-online-stats-text">1 Online</span>
+                </span>
+            </div>
             <p class="text-xs text-slate-400 mb-4">Choose All-India public room or your preferred regional room:</p>
 
             <!-- State Choice Buttons -->
@@ -761,6 +767,10 @@
                 <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 flex items-center justify-center text-2xl mx-auto mb-2">🎮</div>
                 <h3 class="text-xl font-extrabold text-white">Play with Friends</h3>
                 <p class="text-xs text-slate-400 mt-0.5">Create a room with a 6-digit password or join with your friend's code</p>
+                <div class="mt-2 inline-flex items-center gap-1 bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span class="live-online-stats-text">1 Online</span>
+                </div>
             </div>
 
             <!-- Join with Code -->
@@ -872,9 +882,9 @@
     <div id="remote-audio-container" class="hidden"></div>
 
     <!-- Scripts -->
-    <script src="/js/audio.js?v=12"></script>
-    <script src="/js/voice.js?v=12"></script>
-    <script src="/js/board.js?v=12"></script>
-    <script src="/js/app.js?v=12"></script>
+    <script src="/js/audio.js?v=13"></script>
+    <script src="/js/voice.js?v=13"></script>
+    <script src="/js/board.js?v=13"></script>
+    <script src="/js/app.js?v=13"></script>
 </body>
 </html>

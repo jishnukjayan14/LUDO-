@@ -842,6 +842,41 @@ class TestSocialVoiceStore(unittest.TestCase):
             self.assertEqual(prof_b["stats"]["wins"], 0)
             self.assertEqual(prof_b["stats"]["matches"], 1)
 
+    def test_online_player_count_privacy_and_broadcast(self):
+        msgs_a, msgs_b = [], []
+        sa = object.__new__(server.LudoSocketHandler)
+        sa.player_id, sa.account_id, sa.player_name, sa.state_region = "sock_cnt_a", "acc_a", "Aarav", "All India"
+        sa.current_room_key, sa.current_game_id, sa.voice_active = None, None, False
+        sa.write_message = lambda m: msgs_a.append(json.loads(m))
+
+        sb = object.__new__(server.LudoSocketHandler)
+        sb.player_id, sb.account_id, sb.player_name, sb.state_region = "sock_cnt_b", None, "Guest", "Kerala"
+        sb.current_room_key, sb.current_game_id, sb.voice_active = None, None, False
+        sb.write_message = lambda m: msgs_b.append(json.loads(m))
+
+        server.connected_clients["sock_cnt_a"] = sa
+        server.connected_clients["sock_cnt_b"] = sb
+        try:
+            stats = server.get_online_stats()
+            self.assertEqual(stats["onlineCount"], 2)
+            self.assertEqual(stats["playingCount"], 0)
+
+            server.broadcast_online_stats()
+            last_msg = [m for m in msgs_a if m["type"] == "ONLINE_STATS"][-1]
+            self.assertEqual(last_msg["onlineCount"], 2)
+            # Privacy check: never expose individual identities in ONLINE_STATS
+            self.assertNotIn("players", last_msg)
+            self.assertNotIn("accounts", last_msg)
+
+            sa._join_state_lobby("All India", 100, 4)
+            stats_after = server.get_online_stats()
+            self.assertEqual(stats_after["waitingLobbies"], 1)
+        finally:
+            sa._leave_current_lobby()
+            server.lobbies.clear()
+            server.connected_clients.pop("sock_cnt_a", None)
+            server.connected_clients.pop("sock_cnt_b", None)
+
 
 if __name__ == '__main__':
     unittest.main()

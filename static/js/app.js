@@ -128,10 +128,17 @@ class DesiLudoApp {
             case 'CONNECTED':
                 this.user.id = data.playerId;
                 this.serverVersion = data.serverVersion || 1;
+                if (data.onlineStats) {
+                    this.updateOnlineStatsUI(data.onlineStats);
+                }
                 if (this.pendingJoinRoomCode && !this.user.isLoggedIn) {
                     this.showGlobalToast(`🔐 Sign in to join Private Room ${this.pendingJoinRoomCode}!`);
                     this.openAuthModal(false);
                 }
+                break;
+
+            case 'ONLINE_STATS':
+                this.updateOnlineStatsUI(data);
                 break;
 
             case 'PROFILE_SYNC':
@@ -1755,6 +1762,20 @@ class DesiLudoApp {
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+    }
+
+    updateOnlineStatsUI(stats) {
+        if (!stats) return;
+        const online = Number(stats.onlineCount ?? 1);
+        const playing = Number(stats.playingCount ?? 0);
+        const waiting = Number(stats.waitingLobbies ?? 0);
+        const parts = [`${online} ${online === 1 ? 'Player' : 'Players'} Online`];
+        if (playing > 0) parts.push(`${playing} in Match`);
+        if (waiting > 0) parts.push(`${waiting} Open ${waiting === 1 ? 'Room' : 'Rooms'}`);
+        const label = parts.join(' • ');
+        document.querySelectorAll('.live-online-stats-text').forEach((el) => {
+            el.innerText = label;
+        });
     }
 
     async openLeaderboardModal() {
